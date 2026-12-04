@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
   OkamiBox Deployer - WPF shell (Windows PowerShell 5.1, no compile step)
 
@@ -153,6 +153,7 @@ $names = @(
     'BtnClearToolOut','ToolOut','BtnToolsUninstall',
     'PageLog','LogDirText','BtnLogRefresh','BtnLogOpen','BtnLogSave','LogFiles','LogView','LogPlaceholder',
     'PageAbout','AboutVer','AboutChannel','AboutBuild','AboutManifest','AboutRepo','AboutCredit',
+    'BtnCheckUpdate','AboutCloud',
     'BtnOpenDocs','BtnOpenDeployDir'
 )
 $script:UI = @{}
@@ -980,6 +981,37 @@ function Show-LogFile($File) {
 
 # ---------------------------------------------------------------- wiring
 (C 'BtnRefresh').Add_Click({ Refresh-Device })
+
+# 云端更新检查（2026-12-04）：只读清单做比对，不下载、不安装。
+# 为什么不在 GUI 里直接下载：下载 + 校验 + 解压由 tools\install.ps1 -PayloadUrl 负责，
+# GUI 只负责"告诉你有没有新版"，避免两套下载逻辑各写一遍。
+(C 'BtnCheckUpdate').Add_Click({
+    $el = (C 'AboutCloud')
+    $el.Text = '正在检查云端…'
+    $script:Win.Dispatcher.Invoke([action] { }, 'Background') | Out-Null
+    $check = Join-Path $script:RepoRoot 'tools\update-check.ps1'
+    if (-not (Test-Path -LiteralPath $check)) {
+        $el.Text = '没找到 tools\update-check.ps1（仓库不完整？）'
+    } else {
+        try {
+            $raw = & (Get-OkPowerShellHost) -NoProfile -ExecutionPolicy Bypass -File $check -Json 2>&1 | Out-String
+            $o = $raw | ConvertFrom-Json
+            if (-not $o.ok) {
+                $el.Text = '云端不可达：' + $o.error
+            } else {
+                switch ($o.status) {
+                    'same'        { $el.Text = ('已是最新（{0}）' -f $o.remote) }
+                    'newer'       { $el.Text = ('有新版：{0}（本地 {1}）{2}{2}{3}' -f $o.remote, $o.local, [Environment]::NewLine, $o.url) }
+                    'local-newer' { $el.Text = ('本地比云端新：{0} > {1}（要发布就跑 tools\publish.ps1）' -f $o.local, $o.remote) }
+                    default       { $el.Text = ('无法比较：本地 {0} / 云端 {1}' -f $o.local, $o.remote) }
+                }
+            }
+        } catch {
+            $el.Text = '检查失败：' + $_.Exception.Message
+        }
+    }
+})
+
 (C 'BtnQuickPreflight').Add_Click({ Start-Deploy -DryRun })
 (C 'BtnQuickRollback').Add_Click({ Start-Deploy -Rollback })
 (C 'BtnPreflight').Add_Click({ Start-Deploy -DryRun })

@@ -34,6 +34,7 @@ param(
     [string]$AdbPath = '',
     [string]$Serial = '',
     [switch]$Quiet,
+    [string]$CloudManifest = '',   # 默认指向 public 部署器仓库的 latest okbox.json
     [switch]$Json
 )
 
@@ -202,6 +203,42 @@ if ($adb) {
 } else {
     Add-Check 'DEVICE' '相机已连接' 'warn' 'adb 不可用，跳过设备检查' ''
 }
+# ---------------------------------------------------------------- 8. 云端 ----
+# 云端通道 = GitHub Releases（public 仓库）。这里查两件事：
+#   ① 清单取得到、解析得出来（部署器靠它决定装哪一版）
+#   ② 载荷 URL 的 Range 可用、大小与清单一致（分块下载的前提）
+# 任一失败都不影响"本地装机"，所以状态是 warn/fail 里较轻的那个：
+#   清单取不到 → warn（离线也能装本地包）；清单能取但载荷大小对不上 → fail（发布物坏了）
+if (-not $CloudManifest) {
+    $CloudManifest = 'https://github.com/Okami-ds/OkamiBox-Deployer/releases/latest/download/okbox.json'
+}
+$cloudDl = Join-Path $PSScriptRoot 'lib\cloud-dl.ps1'
+if (Test-Path -LiteralPath $cloudDl) {
+    . $cloudDl
+    try {
+        $cm = Get-OkCloudManifest -Url $CloudManifest
+        $pkg = $cm.package
+        if (-not $pkg -or -not $pkg.url) { throw '清单里没有 package.url' }
+        Add-Check 'CLOUD' '云端清单' 'ok' ("build_id={0}  channel={1}  {2}" -f $cm.build_id, $cm.channel, $CloudManifest)
+        try {
+            $remoteSize = Get-OkRemoteSize -Url ([string]$pkg.url)
+            if ($remoteSize -eq [int64]$pkg.size) {
+                Add-Check 'CLOUD-ASSET' '载荷大小与清单一致' 'ok' ("{0:N0} 字节（Range 可用）" -f $remoteSize)
+            } elseif ($remoteSize -lt 0) {
+                Add-Check 'CLOUD-ASSET' '载荷大小与清单一致' 'warn' 'Range 读不到大小（可能被代理拦截）' '内网/代理环境可先用网盘直链或本地 build\ 目录装机'
+            } else {
+                Add-Check 'CLOUD-ASSET' '载荷大小与清单一致' 'fail' ("清单 {0} ≠ 实际 {1}" -f $pkg.size, $remoteSize) '发布物与清单不一致：重跑 tools\publish.ps1 重新上传'
+            }
+        } catch {
+            Add-Check 'CLOUD-ASSET' '载荷大小与清单一致' 'warn' ("拿不到载荷大小：{0}" -f $_.Exception.Message) '检查网络；离线时用本地 build\ 目录装机'
+        }
+    } catch {
+        Add-Check 'CLOUD' '云端清单' 'warn' ("取不到清单：{0}" -f $_.Exception.Message) '离线也能装本地包；要联网装就把 -CloudManifest 指到正确地址'
+    }
+} else {
+    Add-Check 'CLOUD' '云端清单' 'warn' '没有 tools\lib\cloud-dl.ps1（老版本仓库）' '从 git 更新仓库后重试'
+}
+
 
 # ---------------------------------------------------------------- 汇总 ----
 $fail = @($script:checks | Where-Object { $_.State -eq 'fail' }).Count

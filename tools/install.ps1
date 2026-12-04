@@ -30,6 +30,7 @@ param(
     [switch]$DryRun,
     [switch]$Sim,
     [switch]$SkipGenerate,
+    [string]$PayloadUrl = '',   # 云端清单(okbox.json)或 zip 直链；给了就从云端拉载荷
     [switch]$VerboseLog
 )
 
@@ -39,6 +40,63 @@ Set-OkVerbose -On:$VerboseLog
 
 $exitCode = $script:OkExit.Ok
 $repo = Get-OkRepoRoot
+# ---- 云端载荷（2026-12-04 新增）：payload 不在本地时，从清单下载 + 校验 + 解压，
+# 再用解压出来的目录当安装源（这样部署器不必自带二进制，也不用整仓 clone）。
+if (-not $PayloadUrl) { $PayloadUrl = $env:OKAMI_PAYLOAD_URL }
+if ($PayloadUrl) {
+    . (Join-Path $PSScriptRoot 'lib\cloud-dl.ps1')
+    $cloudLabel = ''
+    $zipUrl = ''
+    $sha = ''
+    if ($PayloadUrl -match '\.json($|\?)') {
+        $cm = Get-OkCloudManifest -Url $PayloadUrl
+        if (-not $cm.package -or -not $cm.package.url) { Fail -Message '清单里没有 package.url' -File $PayloadUrl -Expect 'package{url,sha256,size}' -Actual ($cm | ConvertTo-Json -Depth 3) -ExitCode $script:OkExit.Preflight -Remedy '清单格式不对；检查发布脚本 publish.ps1 产出的 okbox.json' }
+        $zipUrl = [string]$cm.package.url
+        $sha = ([string]$cm.package.sha256).ToLower()
+        $cloudLabel = ("清单 {0}（build={1}）" -f $PayloadUrl, $cm.build_id)
+    } else {
+        $zipUrl = $PayloadUrl
+        $cloudLabel = ("直链 {0}" -f $PayloadUrl)
+    }
+    Write-OkLog info ("云端载荷：{0}" -f $cloudLabel)
+
+    $cacheKey = if ($sha) { $sha.Substring(0, 16) } else { 'adhoc' }
+    $cacheDir = Join-Path ([System.IO.Path]::GetTempPath()) ("okamibox-payload-" + $cacheKey)
+    $zipPath = Join-Path $cacheDir 'payload.zip'
+    $rootDir = Join-Path $cacheDir 'root'
+    if (-not (Test-Path -LiteralPath $cacheDir)) { New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null }
+
+    $needDownload = $true
+    if ((Test-Path -LiteralPath $zipPath) -and $sha) {
+        $cached = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLower()
+        if ($cached -eq $sha) {
+            Write-OkLog info ("命中本地缓存：{0}" -f $zipPath)
+            $needDownload = $false
+        }
+    }
+    if ($needDownload) {
+        Write-OkLog info ("开始下载：{0}" -f $zipUrl)
+        $dl = Save-OkRemoteFile -Url $zipUrl -Dest $zipPath -Parts 32
+        Write-OkLog info ("下载完成：{0:N1} MB / {1:N1} 秒" -f ($dl.Size / 1MB), $dl.Seconds)
+    }
+
+    if ($sha) {
+        $got = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLower()
+        if ($got -ne $sha) {
+            Fail -Message '云端载荷 sha256 不符' -File $zipPath -Expect $sha -Actual $got -ExitCode $script:OkExit.Source -Remedy '删掉缓存目录重下；反复不符说明发布物损坏或被改动'
+        }
+        Write-OkLog info ("sha256 校验通过：{0}…" -f $sha.Substring(0, 16))
+    }
+
+    if (Test-Path -LiteralPath $rootDir) { Remove-Item -LiteralPath $rootDir -Recurse -Force }
+    Expand-Archive -LiteralPath $zipPath -DestinationPath $rootDir -Force
+    if (-not (Test-Path -LiteralPath (Join-Path $rootDir 'deploy\manifest.json'))) {
+        Fail -Message '载荷解压后缺少 deploy\manifest.json' -File $rootDir -Expect 'payload 内是仓库布局（build/ deploy/ svc/）' -Actual '缺少 deploy\manifest.json' -ExitCode $script:OkExit.Source -Remedy '重新打包：tools\package.ps1'
+    }
+    $repo = $rootDir
+    Write-OkLog info ("安装源切换为云端载荷：{0}" -f $repo)
+}
+
 $reportRows = New-Object System.Collections.Generic.List[object]
 
 try {
