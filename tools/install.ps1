@@ -187,6 +187,7 @@ try {
         $Serial = $ready[0].Serial
     }
     Write-OkLog info ("使用设备 serial={0}" -f $Serial)
+    [void](Assert-OkDeviceAlive -AdbPath $AdbPath -Serial $Serial -Stage 'preflight')
 
     # ----------------------------------------------------------------- 4. 设备
     Enter-OkStep 'device' -Detail '型号与必备工具探针'
@@ -338,6 +339,7 @@ try {
 
     # ------------------------------------------------------------------- 8. push
     Enter-OkStep 'push' -Detail '逐文件 adb push（先自检暂存完整性）'
+    [void](Assert-OkDeviceAlive -AdbPath $AdbPath -Serial $Serial -Stage 'push')
     $missingLocal = New-Object System.Collections.Generic.List[string]
     foreach ($e in $plan) {
         $rel = if ($e.Base -eq 'abs') { "payload/_abs$($e.Dst)" } else { "payload/$($e.Dst)" }
@@ -351,7 +353,7 @@ try {
         $rel = if ($e.Base -eq 'abs') { "payload/_abs$($e.Dst)" } else { "payload/$($e.Dst)" }
         $localFile = Join-Path $localStaging ($rel -replace '/', '\')
         $remoteFile = "$RemoteStaging/$rel"
-        $r = Invoke-OkAdb -AdbPath $AdbPath -Serial $Serial -Arguments @('push', $localFile, $remoteFile) -What ("push {0}" -f $e.Id) -File $e.Id -Expect ("推送到 {0}" -f $remoteFile) -ExitCode $script:OkExit.Transfer -NoAssert
+        $r = Invoke-OkAdb -AdbPath $AdbPath -Serial $Serial -Arguments @('push', $localFile, $remoteFile) -What ("push {0}" -f $e.Id) -File $e.Id -Expect ("推送到 {0}" -f $remoteFile) -ExitCode $script:OkExit.Transfer -NoAssert -TimeoutSec 300
         if ($r.ExitCode -ne 0) {
             $tail = (($r.Combined -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -Last 3) -join ' | '
             Fail -Message 'adb push 失败' -File $e.Src -Expect ("推送到 {0}" -f $remoteFile) -Actual ("exit=$($r.ExitCode) $tail") -ExitCode $script:OkExit.Transfer -Remedy '检查设备存储空间、USB 连接稳定性；大文件可改用网盘载荷（$env:OKAMI_PAYLOAD_URL）'
@@ -372,32 +374,48 @@ try {
 
     # ----------------------------------------------------------------- 9. verify
     Enter-OkStep 'verify' -Detail '逐个 chmod 回读 + md5 比对'
+    [void](Assert-OkDeviceAlive -AdbPath $AdbPath -Serial $Serial -Stage 'verify')
     $verified = 0
     foreach ($e in $plan) {
         $rel = if ($e.Base -eq 'abs') { "payload/_abs$($e.Dst)" } else { "payload/$($e.Dst)" }
         $remoteFile = "$RemoteStaging/$rel"
-        $cmd = ('chmod {0} "{1}"; echo CHMOD=$?; stat -c %a "{1}"; echo STAT=$?; md5sum "{1}"' -f $e.Mode, $remoteFile)
-        $r = Invoke-OkAdb -AdbPath $AdbPath -Serial $Serial -Arguments @('shell', $cmd) -What ("chmod/md5 {0}" -f $e.Id) -File $e.Id -ExitCode $script:OkExit.Verify -NoAssert
+        # 回读用"一条命令三种退路"，不依赖单一 applet 的输出格式：
+        #   CHMOD=<码>           chmod 退出码（$? 由设备 sh 展开）
+        #   PERM=<值>            stat -c %a 优先；不支持则退化到 ls -ld 的符号权限（-rwxr-xr-x）
+        #   MD5=<值>             md5sum 只取第一列，避免路径干扰
+        # 这样即使设备上的 stat 是老 busybox（不认 -c %a）、或 ls 别名化，也能回读到权限。
+        $cmd = @(
+            ('chmod {0} "{1}" 2>&1; echo "CHMOD=$?"' -f $e.Mode, $remoteFile)
+            ('p=$(stat -c %a "{1}" 2>/dev/null); if [ -z "$p" ]; then p=$(ls -ld "{1}" 2>/dev/null | cut -c1-10); fi; echo "PERM=$p"' -f $e.Mode, $remoteFile)
+            ('m=$(md5sum "{1}" 2>/dev/null | cut -d" " -f1); echo "MD5=$m"' -f $e.Mode, $remoteFile)
+        ) -join '; '
+        $r = Invoke-OkAdb -AdbPath $AdbPath -Serial $Serial -Arguments @('shell', $cmd) -What ("chmod/md5 {0}" -f $e.Id) -File $e.Id -Expect ("回读 {0}" -f $remoteFile) -ExitCode $script:OkExit.Verify -NoAssert -TimeoutSec 60
         $text = $r.Combined
         $chmodRc = $null
-        $statRc = $null
         $perm = ''
         $md5 = ''
         if ($text -match '(?m)^CHMOD=(\d+)\s*$') { $chmodRc = $Matches[1] }
-        if ($text -match '(?m)^STAT=(\d+)\s*$') { $statRc = $Matches[1] }
         foreach ($ln in ($text -split "`r?`n")) {
-            if ($ln -match '^\s*([0-7]{3,4})\s*$') { $perm = $Matches[1] }
-            if ($ln -match '^\s*([0-9a-fA-F]{32})\s') { $md5 = $Matches[1].ToLowerInvariant() }
+            if ($ln -match '^PERM=([0-7]{3,4})\s*$') { $perm = $Matches[1] }
+            elseif ($ln -match '^PERM=([-dlbcps][rwxsStT-]{9})') { $perm = ConvertFrom-OkLsPerm $Matches[1] }
+        }
+        # md5：只认 32 位十六进制，兼容 "hash  path" 与 "hash *path" 两种形式
+        if ($text -match '(?m)^MD5=([0-9a-fA-F]{32})\s*$') {
+            $md5 = $Matches[1].ToLowerInvariant()
+        } else {
+            foreach ($ln in ($text -split "`r?`n")) {
+                if ($ln -match '^\s*([0-9a-fA-F]{32})\s') { $md5 = $Matches[1].ToLowerInvariant() }
+            }
         }
         if ($null -eq $chmodRc) {
             $head = (($text -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -First 4) -join ' | '
-            Fail -Message ('chmod 阶段没有回显 CHMOD=（adb exit=' + $r.ExitCode + '）') -File $e.Id -Expect 'CHMOD=<码>' -Actual $(if ($head) { $head } else { '无任何输出' }) -ExitCode $script:OkExit.Verify -Remedy '若文件不存在会先报 No such file；否则检查设备 sh 是否被裁剪（echo 都不可用）'
+            Fail -Message ('chmod 阶段没有回显 CHMOD=（adb exit=' + $r.ExitCode + '）') -File $e.Id -Expect 'CHMOD=<码>' -Actual $(if ($head) { $head } else { '无任何输出（设备可能已断连）' }) -ExitCode $script:OkExit.Verify -Remedy '若文件不存在会先报 No such file；若是"无任何输出"，先确认 adb devices 仍在线（USB 掉线时先重插电池）'
         }
         if ($chmodRc -ne '0') {
             Fail -Message 'chmod 失败（常见原因：只读挂载 / 权限不足）' -File ("{0} -> {1}" -f $e.Id, $remoteFile) -Expect ("chmod {0} 成功" -f $e.Mode) -Actual ("chmod exit=$chmodRc；输出: " + (($text -split "`r?`n" | Where-Object { $_ -match 'chmod:' } | Select-Object -First 2) -join ' | ')) -ExitCode $script:OkExit.Verify -Remedy '确认目标分区非 ro；mount | grep blackbox'
         }
-        if ($statRc -ne '0' -or -not $perm) {
-            Fail -Message '权限回读失败（stat 不可用）' -File $remoteFile -Expect 'stat -c %a 可回读' -Actual ("STAT=$statRc perm='$perm'") -ExitCode $script:OkExit.Verify -Remedy '设备没有 stat？用 ls -l 回退需改脚本，先确认 busybox 完整性'
+        if (-not $perm) {
+            Fail -Message '权限回读失败（stat 与 ls 都读不到）' -File $remoteFile -Expect 'stat -c %a 或 ls -ld 能回读' -Actual (($text -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 4) -join ' | ') -ExitCode $script:OkExit.Verify -Remedy '先手工执行：adb shell "ls -ld <文件>; stat <文件>"，把输出反馈；若两者都缺失说明设备 shell 被裁剪'
         }
         $expectPerm = $e.Mode.TrimStart('0')
         $gotPerm = $perm.TrimStart('0')

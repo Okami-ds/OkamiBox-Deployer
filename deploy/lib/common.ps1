@@ -294,6 +294,25 @@ function Get-OkStringSha256 {
     finally { $sha.Dispose() }
 }
 
+function ConvertFrom-OkLsPerm {
+    # ls -ld 的符号权限（-rwxr-xr-x / drwxr-xr-x）转成八进制（"755"）。
+    # 为什么需要：设备上的 stat 可能是老 busybox（不认 -c %a），permission 回读要能退化到 ls。
+    # 返回 '' 表示无法解析（调用方按"回读失败"处理）。
+    param([Parameter(Mandatory)][string]$Symbolic)
+    if ($Symbolic.Length -lt 10) { return '' }
+    $bits = $Symbolic.Substring(1, 9)
+    $map = @{ 'r' = 4; 'w' = 2; 'x' = 1; 's' = 1; 't' = 1 }
+    $oct = ''
+    for ($g = 0; $g -lt 3; $g++) {
+        $v = 0
+        foreach ($ch in $bits.Substring($g * 3, 3).ToCharArray()) {
+            if ($map.ContainsKey([string]$ch)) { $v += $map[[string]$ch] }
+        }
+        $oct += [string]$v
+    }
+    return $oct
+}
+
 function Format-OkBytes {
     param([long]$Bytes)
     if ($Bytes -ge 1GB) { return ('{0:N2} GiB' -f ($Bytes / 1GB)) }
@@ -552,6 +571,27 @@ function Invoke-OkAdb {
     }
     $script:OkLastAdb = $r
     return $r
+}
+
+function Assert-OkDeviceAlive {
+    # 装机过程中的"活着吗"探针：设备 USB 掉线时（本机真机实测会整块 PnP 消失）
+    # adb push/shell 会各自等到超时才失败，人看到的是"卡住"。
+    # 这里用极短的超时做一次 get-state，掉线就立刻给出可操作的失败，而不是干等。
+    param(
+        [Parameter(Mandatory)][string]$AdbPath,
+        [string]$Serial = '',
+        [string]$Stage = ''
+    )
+    $r = Invoke-OkAdb -AdbPath $AdbPath -Serial $Serial -Arguments @('get-state') -What ('设备探活' + $(if ($Stage) { "（$Stage）" } else { '' })) -TimeoutSec 15 -NoAssert
+    $state = ($r.Output -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 1)
+    if ($state -ne 'device') {
+        $detail = if ($r.Combined.Trim()) { ($r.Combined -split "`r?`n" | Where-Object { $_.Trim() } | Select-Object -First 2) -join ' | ' } else { '无输出' }
+        Fail -Message ('设备连接已断开' + $(if ($Stage) { "（$Stage 阶段）" } else { '' })) -File $Serial `
+            -Expect 'adb get-state = device' -Actual ("state='$state' exit=$($r.ExitCode) $detail") `
+            -ExitCode $script:OkExit.Transfer `
+            -Remedy '相机 USB 会整块掉线（Windows PnP 里设备消失）：扣掉电池再装回、重插 USB，然后 adb devices 确认，再重跑安装'
+    }
+    return $true
 }
 
 function Invoke-OkShell {

@@ -187,8 +187,74 @@ function Invoke-BashApply([string]$scriptDev, [string[]]$applyArgs) {
     return $p.ExitCode
 }
 
+function ConvertTo-SymbolicPerm([string]$Octal) {
+    # "755" -> "-rwxr-xr-x"：给 stat-missing 场景用（模拟设备只有 ls、没有 stat -c %a）
+    $m = $Octal.TrimStart('0')
+    if ($m.Length -lt 3) { $m = $m.PadLeft(3, '0') }
+    $out = '-'
+    $bits = @{ 4 = 'r'; 2 = 'w'; 1 = 'x' }
+    foreach ($d in $m.ToCharArray()) {
+        $v = [int][string]$d
+        $out += $(if ($v -band 4) { 'r' } else { '-' })
+        $out += $(if ($v -band 2) { 'w' } else { '-' })
+        $out += $(if ($v -band 1) { 'x' } else { '-' })
+    }
+    return $out
+}
+
+function Invoke-FakeVerifyTriple([string]$cmd) {
+    # 真机 install.ps1 的回读命令是三行（chmod / PERM / MD5），这里按同样的**契约**模拟，
+    # 而不是去实现一个 sh 解释器。契约：
+    #   CHMOD=<码>   chmod 的退出码
+    #   PERM=<值>    stat -c %a 的八进制；stat 不可用时退化为 ls -ld 的符号权限
+    #   MD5=<值>     md5sum 的第一列
+    if ($cmd -notmatch 'chmod\s+([0-7]{3,4})\s+"([^"]+)"') {
+        Out-Err 'fake-adb: 无法解析回读命令（缺 chmod <mode> "<path>"）'
+        return 9
+    }
+    $mode = $Matches[1]
+    $p = $Matches[2]
+    $local = To-DevLocal $p
+    $exists = Test-Path -LiteralPath $local -PathType Leaf
+    $map = Get-PermMap
+    $current = if ($map.ContainsKey($p)) { [string]$map[$p] } else { '644' }
+
+    if (-not $exists) {
+        Out-Err ('chmod: ' + $p + ': No such file or directory')
+        Out-Line 'CHMOD=1'
+        Out-Line 'PERM='
+        Out-Line 'MD5='
+        return 0
+    }
+
+    if ($scenario -eq 'chmod-fail' -or $scenario -eq 'readonly') {
+        Out-Err ('chmod: ' + $p + ': Read-only file system')
+        Out-Line 'CHMOD=1'
+        Out-Line ('PERM=' + $current)
+        Out-Line ('MD5=' + (Get-Md5Local $local))
+        return 0
+    }
+
+    $map[$p] = $mode
+    Save-PermMap $map
+    Out-Line 'CHMOD=0'
+
+    $reported = $mode
+    if ($scenario -eq 'perm-mismatch') { $reported = '644' }
+    if ($scenario -eq 'stat-missing') { $reported = ConvertTo-SymbolicPerm $mode }
+    Out-Line ('PERM=' + $reported)
+
+    $md5 = Get-Md5Local $local
+    if ($scenario -eq 'md5-corrupt') { $md5 = 'deadbeefdeadbeefdeadbeefdeadbeef' }
+    Out-Line ('MD5=' + $md5)
+    return 0
+}
+
 function Invoke-FakeShell([string]$cmd) {
     $lastExit = 0
+    # 回读三行（chmod / PERM / MD5）整体识别：真机 install.ps1 用的就是这一串，
+    # 其中有 $(...)、if [ -z ] 等 sh 语法，分段解释器不适用，按契约整体模拟。
+    if ($cmd -match 'PERM=' -and $cmd -match 'MD5=') { return (Invoke-FakeVerifyTriple $cmd) }
     # 复合 for 探针（含分号，必须先整体识别）
     if ($cmd -match '^for\s+t\s+in\s+(.+?);\s*do\s+command\s+-v') {
         $tools = $Matches[1].Trim() -split '\s+'
@@ -387,6 +453,13 @@ switch ($verb) {
     'kill-server' { exit 0 }
     'version' { Out-Line 'Android Debug Bridge version 1.0.41 (fake)'; exit 0 }
     'wait-for-device' { exit 0 }
+    'get-state' {
+        # 探活：与真机一致 —— offline 时非零退出且无 stdout
+        if ($scenario -eq 'offline') { Out-Err 'error: device offline'; exit 1 }
+        if ($scenario -eq 'unauthorized') { Out-Err ('error: device unauthorized (vendor keys not set)'); exit 1 }
+        Out-Line 'device'
+        exit 0
+    }
     'devices' {
         Out-Line 'List of devices attached'
         if ($scenario -eq 'offline') { exit 0 }

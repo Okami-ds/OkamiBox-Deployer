@@ -323,7 +323,9 @@ ok_link_commands() {
                     _lnk_ok=$((_lnk_ok + 1))
                 fi
             done
-            sync 2>/dev/null || true
+            if ! sync 2>/dev/null; then
+                ok_warn "sync 失败（写入可能未落盘；重启可能丢失，请手工 sync）"
+            fi
             if ! timeout 15 mount -o remount,ro / 2>/dev/null; then
                 ok_warn "根分区 remount ro 失败（仍可写；重启即恢复，但请检查）"
             fi

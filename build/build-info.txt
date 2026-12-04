@@ -1,15 +1,15 @@
 product=OkamiBox (阿神盒)
-built_at=2026-12-04T17:54:01
+built_at=2026-12-04T19:43:29
 target=aarch64-linux-gnu.2.35
 zig=G:\桌面\刷机梦的开始\action5pro\OKBOX\20261201\tools\zig\zig.exe
 sysroot=G:\桌面\刷机梦的开始\action5pro\OKBOX\20261201\sysroot
-build_id=20261204-1
-source_hash=24e8cd2f1bd238baa08a941d9a5b251b154c3db03c83348ec7f9fa2523378fc3
+build_id=20261204-9
+source_hash=bbf85cde1270bdedceff89078c40a763255ee06ef5aa64da226685253065be38
 ui_sources=67
 svc_sources=18
 core_sources=15
 compile_warnings=0
 compile_errors=0
-artifact.okamibox=db09648b2c340cb31878fc59697708fb5898e2cdd1bfe1464603de9cf1ae1cd6 size=2820928
-artifact.okamid=90cd9abb0a00ea141c5aeceff27400ce94d1777d35b24619e7449b1fcf197643 size=1105088
-artifact.okhelp=02964df09594250e2719b9dde813ef8392834f94d9e17b33ff01f8287dbf5663 size=528512
+artifact.okamibox=31a535e50f24013dc9dc372e8496ad9b84381ef120b48d6613b011c63d587f19 size=2844904
+artifact.okamid=66761c1ac4895e6467aa5ab695db683ab9f6c94318b71c1d1fec70575469c00f size=1105088
+artifact.okhelp=218be9ca8eef8b1c91be874e8f64c7f856aa0d34f1a6b00732bd5c5f2cd49488 size=528512

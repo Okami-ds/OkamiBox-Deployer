@@ -376,6 +376,25 @@ Write-CaseCheck 'SEL-17' '生成物残缺时 source 立即中断（BRIEF §6.2 �
     Assert-True ($r.Combined -notmatch 'SHOULD_NOT_REACH') '残缺生成物后面的一行不得被执行'
 }
 
+# ------------------------------------------------------------------ 权限回读 ---
+Write-CaseCheck 'SEL-18' 'stat 不可用时退化到 ls -ld 的符号权限（不得误报失败）' {
+    # 真机历史上出现过"权限回读失败（stat 不可用）"卡住安装：设备上的 stat 可能是老 busybox，
+    # 不认 -c %a。install.ps1 现在优先 stat、拿不到就退化读 ls -ld 的 -rwxr-xr-x 再转八进制。
+    $dev = New-DeviceRoot 'dev-statmissing'
+    $r = Invoke-Install -DeviceRoot $dev -Scenario 'stat-missing'
+    Assert-Equal $r.ExitCode 0 '只有 stat 不可用、权限其实正确时必须装成功'
+    Assert-Match $r.Combined '校验通过' '必须走到校验通过'
+    Assert-True (Test-Path (Get-DevPath $dev 'state/seq')) '成功安装必须写 seq'
+}
+
+Write-CaseCheck 'SEL-19' '权限与清单不符（adb push 丢可执行位）-> 校验失败并指出' {
+    $dev = New-DeviceRoot 'dev-permmismatch'
+    $r = Invoke-Install -DeviceRoot $dev -Scenario 'perm-mismatch'
+    Assert-Equal $r.ExitCode 7 '权限不符必须 exit 7（Verify）'
+    Assert-Match $r.Combined '权限回读与清单不符' '必须指出权限回读不符'
+    Assert-True (-not (Test-Path (Get-DevPath $dev 'state/seq'))) '失败时不得写 seq'
+}
+
 # ------------------------------------------------------------------ 报告 -----
 $pass = @($results | Where-Object { $_.Ok }).Count
 $fail = @($results | Where-Object { -not $_.Ok }).Count

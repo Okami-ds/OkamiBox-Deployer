@@ -1,0 +1,17 @@
+# 统一按内容判断文本，仓库内一律 LF —— 设备上的 /bin/sh 脚本吃到 CRLF 会直接报错
+* text=auto eol=lf
+
+# Windows 侧脚本保持 CRLF（给用户双击运行）
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.pdf binary
+*.pptx binary
+*.docx binary
+*.zip binary
+*.mp4 binary
+*.ttc binary
+*.ttf binary

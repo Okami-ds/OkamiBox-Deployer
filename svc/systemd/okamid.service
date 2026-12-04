@@ -1,0 +1,39 @@
+[Unit]
+Description=OkamiBox helper daemon (okamid)
+Documentation=file:///blackbox/okamibox/docs/30-SVC.md
+# 只依赖根文件系统就绪；不要 After=network-online（服务层自己探测网络）
+After=local-fs.target
+ConditionPathIsDirectory=/blackbox/okamibox
+
+[Service]
+Type=simple
+# ★ 2026-12-02 真机缺陷：这里原来写 /blackbox/okamibox/bin/okamid，但安装器把
+#   二进制放在 <root>/versions/<seq>/bin 并用 <root>/current 指向它 —— 它**从不
+#   创建 <root>/bin**。于是 systemd 一启动就 203/EXEC，okamid 从来没起来过：
+#   UI 的电池/温度只能退回本地采集（电池甚至完全没有本地兜底，Home 一直显示 0%），
+#   Heal 的修复项全部 PERM/NODEV。改成和 okamibox.service 一致的 current/bin。
+ExecStart=/blackbox/okamibox/current/bin/okamid --root /blackbox/okamibox
+
+# okamid 是常驻服务编排器：崩了就重启（5 秒退避），但不要无限狂拉
+# （BRIEF §9 禁止 cron 轮询；systemd 的 Restart 是唯一允许的自愈拉起机制）
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+# MC（java）是 okamid 的子进程：okamid 退出/重启时不应打断玩家
+# KillMode=process 只杀主进程；不要用 mixed/control-group
+KillMode=process
+TimeoutStopSec=10
+
+# 日志：okamid 自己写 <root>/log/okamid.log（core 的滚动格式），
+# 不往 journald 灌（设备上 journald 可能没开或配额很小）
+StandardOutput=null
+StandardError=null
+
+# 不要加 MemoryMax：MC 子进程在同一 cgroup，限制会把 java 一起杀掉。
+# 内存保护在代码里（MemAvailable 判定 + 运行期监控），不是靠 cgroup。
+LimitNOFILE=512
+
+[Install]
+WantedBy=multi-user.target
