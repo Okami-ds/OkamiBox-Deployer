@@ -1,4 +1,4 @@
-# ============================================================================
+﻿# ============================================================================
 #  tools/enable-okbox-command.ps1 —— 让工厂模式命令行里直接敲 `okbox` 就能用
 #
 #  背景（2026-12-01 用户反馈「工厂模式输入 okbox 一点反应没有」）：
@@ -16,7 +16,7 @@
 # ============================================================================
 [CmdletBinding()]
 param(
-    [string]$AdbPath = 'E:\桌面\刷机梦的开始\action5pro\DjiDeployer-20261128-1-win-x64\adb\adb.exe',
+    [string]$AdbPath = '',
     [string]$Serial = '',
     [string]$Repo = ''
 )
@@ -24,6 +24,15 @@ param(
 $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($Repo)) {
     $Repo = Split-Path -Parent $PSScriptRoot
+}
+# adb 定位统一走 tools\adb-find.ps1（不再写死开发机路径）
+. (Join-Path $PSScriptRoot 'adb-find.ps1')
+if ([string]::IsNullOrWhiteSpace($AdbPath)) {
+    $AdbPath = Find-OkAdbPath -Repo $Repo
+    if (-not $AdbPath) {
+        Write-Host (Get-OkAdbNotFoundHint -Repo $Repo) -ForegroundColor Yellow
+        exit 2
+    }
 }
 $src = Join-Path $Repo 'tools\okbox.sh'
 

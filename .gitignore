@@ -3,3 +3,6 @@
 deploy/**/out/
 **/*.tmp
 **/Thumbs.db
+# adb（platform-tools）：Windows 上 adb.exe 需要这两个 DLL 才认 USB 设备
+!deploy/platform-tools/*.exe
+!deploy/platform-tools/*.dll
