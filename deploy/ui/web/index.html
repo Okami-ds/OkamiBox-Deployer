@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OkamiBox 相机管理台</title>
+<style>
+  :root{
+    --bg:#0A0C10; --side:#0D1015; --card:#12151C; --card-hi:#171B24;
+    --line:#20262F; --line-soft:#1A1F27;
+    --fg:#E8EDF5; --fg-mid:#A7B2C2; --fg-dim:#6B7689;
+    --amber:#F3A93C; --amber-dk:#5A431A; --ok:#7BD88F; --err:#FF7B72; --info:#8FD3FF;
+    --mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:13px/1.55 "Microsoft YaHei UI","PingFang SC",-apple-system,Segoe UI,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .app{display:grid;grid-template-columns:196px 1fr;height:100vh}
+
+  /* ---------- 侧栏 ---------- */
+  aside{background:var(--side);border-right:1px solid var(--line-soft);padding:18px 12px;
+        display:flex;flex-direction:column;gap:4px;overflow:auto}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 8px 16px}
+  .logo{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
+        background:linear-gradient(145deg,#FFC85A,#F0941A);color:#1B1204;font-weight:700;font-size:12px}
+  .brand b{font-size:14px;letter-spacing:.2px}
+  .brand small{display:block;color:var(--fg-dim);font-size:10px;letter-spacing:.14em}
+  .sec{color:var(--fg-dim);font-size:10px;letter-spacing:.16em;padding:12px 8px 6px}
+  .qb{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;cursor:pointer;
+      color:var(--fg-mid);border:1px solid transparent;text-align:left;background:none;font:inherit}
+  .qb:hover{background:var(--card-hi);color:var(--fg)}
+  .qb.on{background:#1A2030;color:var(--fg);border-color:var(--line)}
+  .qb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:11.5px}
+  .spacer{flex:1}
+  .stat{border-top:1px solid var(--line-soft);padding:12px 8px 0;font-size:11px;color:var(--fg-dim)}
+  .stat b{color:var(--fg-mid);font-weight:500}
+
+  /* ---------- 主区 ---------- */
+  main{display:flex;flex-direction:column;min-width:0;height:100vh}
+  header{padding:18px 24px 14px;border-bottom:1px solid var(--line-soft)}
+  .row1{display:flex;align-items:center;gap:12px}
+  h1{margin:0;font-size:16px;font-weight:600}
+  .pill{margin-left:auto;display:flex;align-items:center;gap:7px;border:1px solid var(--line);
+        background:var(--card);border-radius:20px;padding:4px 11px;font-size:11.5px;color:var(--fg-mid)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--fg-dim)}
+  .dot.ok{background:var(--ok)}
+  .pathbar{margin-top:12px;display:flex;align-items:center;gap:8px}
+  .path{flex:1;background:#0F1319;border:1px solid var(--line);border-radius:9px;padding:8px 12px;
+        font-family:var(--mono);font-size:12px;color:var(--fg-mid);overflow:hidden;
+        text-overflow:ellipsis;white-space:nowrap}
+  button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);
+         background:var(--card);color:var(--fg-mid);padding:8px 13px;transition:.14s}
+  button:hover{background:var(--card-hi);color:var(--fg);border-color:#2A323D}
+  button.primary{background:linear-gradient(180deg,#FFC85A,#F0941A);color:#1B1204;border:none;font-weight:600}
+  button.primary:hover{filter:brightness(1.06)}
+  button.ghost{background:transparent}
+  button.danger{color:#FFB4AE;border-color:#3A2026;background:#1A1013}
+  button.danger:hover{background:#26151A;color:#FFD2CE}
+
+  .body{flex:1;display:grid;grid-template-columns:1fr 380px;min-height:0}
+  .list{overflow:auto;padding:8px 10px 24px}
+  .list::-webkit-scrollbar,.preview::-webkit-scrollbar{width:9px}
+  .list::-webkit-scrollbar-thumb,.preview::-webkit-scrollbar-thumb{background:#232A34;border-radius:5px}
+  table{width:100%;border-collapse:collapse}
+  th{position:sticky;top:0;background:var(--bg);text-align:left;font-weight:500;font-size:11px;
+     color:var(--fg-dim);letter-spacing:.06em;padding:8px 10px;border-bottom:1px solid var(--line-soft)}
+  td{padding:8px 10px;border-bottom:1px solid #12161D;font-size:12.5px}
+  tr:hover td{background:#101419}
+  .nm{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0}
+  .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ic{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;flex:none;font-size:11px}
+  .ic.d{background:#1D2432;color:var(--info)}
+  .ic.f{background:#191E27;color:var(--fg-dim)}
+  .mono{font-family:var(--mono);font-size:11.5px;color:var(--fg-dim)}
+  .act{display:flex;gap:6px;justify-content:flex-end;opacity:0;transition:.12s}
+  tr:hover .act{opacity:1}
+  .act button{padding:4px 9px;font-size:11px;border-radius:6px}
+  .empty{padding:60px 20px;text-align:center;color:var(--fg-dim)}
+
+  .preview{border-left:1px solid var(--line-soft);background:var(--side);display:flex;flex-direction:column;min-height:0}
+  .preview h2{margin:0;padding:14px 16px;font-size:12px;font-weight:600;color:var(--fg-mid);
+              border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:8px}
+  .preview pre{margin:0;padding:14px 16px;overflow:auto;flex:1;font-family:var(--mono);font-size:11.5px;
+               color:#B9C4D6;white-space:pre-wrap;word-break:break-all}
+  .ph{padding:40px 20px;color:var(--fg-dim);text-align:center;font-size:12px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);
+         background:#1A1F27;border:1px solid var(--line);color:var(--fg);padding:9px 16px;border-radius:10px;
+         font-size:12.5px;opacity:0;pointer-events:none;transition:.2s;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{border-color:#4A2430;color:#FFB4AE}
+  input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="logo">OK</div>
+      <div><b>OkamiBox</b><small>CAMERA FILES</small></div>
+    </div>
+    <div class="sec">快捷位置</div>
+    <div id="quick"></div>
+    <div class="spacer"></div>
+    <div class="stat">
+      <div>设备 <b id="stDev">—</b></div>
+      <div style="margin-top:4px">通道 <b>USB / adb</b></div>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div class="row1">
+        <h1>相机文件</h1>
+        <div class="pill"><i class="dot" id="dot"></i><span id="pillTxt">连接中</span></div>
+      </div>
+      <div class="pathbar">
+        <button class="ghost" id="up" title="上一级">↑</button>
+        <div class="path" id="path">/</div>
+        <button class="ghost" id="refresh">刷新</button>
+        <button class="ghost" id="mkdir">新建目录</button>
+        <label class="primary" id="upBtn" style="padding:8px 13px;border-radius:9px;font-weight:600;font-size:13px">
+          上传文件<input type="file" id="file" multiple>
+        </label>
+      </div>
+    </header>
+
+    <div class="body">
+      <div class="list">
+        <table>
+          <thead>
+            <tr><th style="width:52%">名称</th><th style="width:14%">大小</th>
+                <th style="width:22%">修改时间</th><th style="width:12%"></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>这个目录是空的</div>
+      </div>
+      <div class="preview">
+        <h2><span>预览</span><span class="mono" id="pvName" style="margin-left:auto;font-weight:400"></span></h2>
+        <div class="ph" id="pvHint">选一个文件看内容</div>
+        <pre id="pvText" hidden></pre>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const QUICK = [
+  ["/blackbox/okamibox", "OkamiBox"],
+  ["/blackbox/okamibox/log", "运行日志"],
+  ["/blackbox/okamibox/versions", "历史版本"],
+  ["/blackbox/okamibox/state", "运行状态"],
+  ["/blackbox", "安装根"],
+  ["/sdcard/DCIM", "相册 DCIM"],
+];
+let cur = "/blackbox/okamibox";
+
+const $ = s => document.querySelector(s);
+const fmt = n => {
+  if (n < 1024) return n + " B";
+  const u = ["KB","MB","GB","TB"]; let i = -1, v = n;
+  do { v /= 1024; i++; } while (v >= 1024 && i < 3);
+  return v.toFixed(v < 10 ? 1 : 0) + " " + u[i];
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let toastT;
+function toast(msg, bad) {
+  const t = $("#toast");
+  t.textContent = msg; t.className = "toast show" + (bad ? " err" : "");
+  clearTimeout(toastT); toastT = setTimeout(() => t.className = "toast", 2600);
+}
+async function api(u, opt) {
+  const r = await fetch(u, opt);
+  if (!r.ok) throw new Error(await r.text() || ("HTTP " + r.status));
+  return r;
+}
+function join(p, n) {
+  if (n.startsWith("/")) return n;
+  return (p.endsWith("/") ? p : p + "/") + n;
+}
+
+function paintQuick() {
+  const box = $("#quick"); box.innerHTML = "";
+  QUICK.forEach(([p, label]) => {
+    const b = document.createElement("button");
+    b.className = "qb" + (p === cur ? " on" : "");
+    b.innerHTML = '<i class="ic d" style="width:18px;height:18px;font-size:10px">▤</i><span>' + esc(label) + '</span>';
+    b.title = p;
+    b.onclick = () => load(p);
+    box.appendChild(b);
+  });
+}
+
+async function load(p) {
+  cur = p; $("#path").textContent = p; paintQuick();
+  try {
+    const r = await api("/api/list?path=" + encodeURIComponent(p));
+    const d = await r.json();
+    render(d);
+  } catch (e) {
+    $("#rows").innerHTML = "";
+    toast("读取目录失败：" + e.message, true);
+  }
+}
+
+function render(d) {
+  const tb = $("#rows"); tb.innerHTML = "";
+  const items = (d.entries || []).slice().sort((a, b) =>
+    (a.isDir === b.isDir) ? a.name.localeCompare(b.name) : (a.isDir ? -1 : 1));
+  $("#empty").hidden = items.length > 0;
+  if (!items.length) return;
+  for (const it of items) {
+    const tr = document.createElement("tr");
+    const full = join(d.path, it.name);
+    tr.innerHTML = `
+      <td><div class="nm"><i class="ic ${it.isDir ? "d" : "f"}">${it.isDir ? "▸" : "·"}</i>
+        <span title="${esc(full)}">${esc(it.name)}</span></div></td>
+      <td class="mono">${it.isDir ? "—" : fmt(it.size)}</td>
+      <td class="mono">${esc(it.time || "—")}</td>
+      <td><div class="act">
+        ${it.isDir ? "" : `<button data-a="view">查看</button><button data-a="dl">下载</button>`}
+        <button data-a="del" class="danger">删除</button>
+      </div></td>`;
+    tr.querySelector(".nm").onclick = () => it.isDir ? load(full) : view(full, it.name);
+    tr.querySelectorAll("button[data-a]").forEach(b => {
+      const a = b.dataset.a;
+      b.onclick = ev => {
+        ev.stopPropagation();
+        if (a === "view") view(full, it.name);
+        if (a === "dl") location.href = "/api/download?path=" + encodeURIComponent(full);
+        if (a === "del") del(full, it.name);
+      };
+    });
+    tb.appendChild(tr);
+  }
+}
+
+async function view(p, name) {
+  $("#pvName").textContent = name;
+  $("#pvHint").hidden = true; const pre = $("#pvText");
+  pre.hidden = false; pre.textContent = "读取中…";
+  try {
+    const d = await (await api("/api/read?path=" + encodeURIComponent(p))).json();
+    pre.textContent = d.text || "(空文件)";
+    pre.scrollTop = 0;
+    if (d.truncated) toast("文件较大，只显示前 256 KB");
+  } catch (e) { pre.textContent = "无法预览：" + e.message; }
+}
+
+async function del(p, name) {
+  if (!confirm("删除 " + name + " ？此操作不可恢复。")) return;
+  try {
+    await api("/api/delete?path=" + encodeURIComponent(p), { method: "POST" });
+    toast("已删除 " + name);
+    if ($("#pvName").textContent === name) { $("#pvText").hidden = true; $("#pvHint").hidden = false; $("#pvName").textContent = ""; }
+    load(cur);
+  } catch (e) { toast("删除失败：" + e.message, true); }
+}
+
+$("#up").onclick = () => {
+  const p = cur.replace(/\/+$/, "");
+  const i = p.lastIndexOf("/");
+  load(i <= 0 ? "/" : p.slice(0, i));
+};
+$("#refresh").onclick = () => load(cur);
+$("#mkdir").onclick = async () => {
+  const n = prompt("新目录名（不允许包含斜杠）");
+  if (!n) return;
+  try { await api("/api/mkdir?path=" + encodeURIComponent(join(cur, n)), { method: "POST" }); toast("已创建"); load(cur); }
+  catch (e) { toast("创建失败：" + e.message, true); }
+};
+$("#file").onchange = async ev => {
+  const files = [...ev.target.files]; if (!files.length) return;
+  for (const f of files) {
+    try {
+      await api("/api/upload?path=" + encodeURIComponent(cur) + "&name=" + encodeURIComponent(f.name),
+        { method: "POST", body: f });
+      toast("已上传 " + f.name);
+    } catch (e) { toast("上传失败 " + f.name + "：" + e.message, true); }
+  }
+  ev.target.value = ""; load(cur);
+};
+addEventListener("dragover", e => e.preventDefault());
+
+(async function boot() {
+  paintQuick();
+  try {
+    const d = await (await api("/api/health")).json();
+    $("#dot").className = "dot ok";
+    $("#pillTxt").textContent = "已连接";
+    $("#stDev").textContent = d.serial || "—";
+  } catch (e) {
+    $("#pillTxt").textContent = "设备离线";
+    toast("相机未连接或 adb 不可用", true);
+  }
+  load(cur);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+#!/bin/sh
+# ============================================================================
+# 测试替身：模拟 okamibox 二进制的 CLI 子集（仅 selftest 用，不进安装包）
+#   --self-check   → 0
+#   --version      → 版本行
+#   --print-paths  → 根路径
+#   --fail         → 非零（模拟自检失败）
+# ============================================================================
+case "${1:-}" in
+    --self-check)
+        if [ -f "${OKAMIBOX_ROOT:-/nonexistent}/.selfcheck-fail" ]; then
+            echo "selfcheck: forced failure"
+            exit 1
+        fi
+        echo "selfcheck: ok (stub)"
+        exit 0
+        ;;
+    --version)
+        echo "OkamiBox 0.1.0 build=stub seq=0 abi=1"
+        exit 0
+        ;;
+    --print-paths)
+        echo "root=${OKAMIBOX_ROOT:-/blackbox/okamibox}"
+        exit 0
+        ;;
+    --fail)
+        echo "stub: forced failure"
+        exit 1
+        ;;
+    *)
+        echo "stub: arg=${1:-<none>}"
+        exit 0
+        ;;
+esac

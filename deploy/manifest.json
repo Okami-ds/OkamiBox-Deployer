@@ -1,0 +1,385 @@
+{
+  "schema": 1,
+  "manifestRevision": 5,
+  "comment": "唯一清单源。改这里的路径/文件/权限，然后跑 deploy/gen/generate.ps1（tools\\build.ps1 也会调用）。禁止在 install.ps1 / deploy-apply.sh 里再手写同一份文件列表；deploy/gen/generated/* 是生成物。",
+  "product": {
+    "id": "okamibox",
+    "name": "OkamiBox",
+    "displayName": "阿神盒",
+    "author": "阿神Okami",
+    "channel": "dev",
+    "productVersion": "0.1.0"
+  },
+  "build": {
+    "target": "aarch64-linux-gnu.2.35",
+    "buildIdSource": "build/BUILD_ID",
+    "comment": "主二进制的源路径不在这里写：由 files 里 id=bin.okamibox 的 src 派生（避免第二份真相）。",
+    "artifactDir": "build"
+  },
+  "device": {
+    "models": [
+      "AC204"
+    ],
+    "modelProps": [
+      "ro.product.model",
+      "ro.product.device",
+      "ro.product.name"
+    ],
+    "abi": "aarch64",
+    "minFreeBytes": 16777216,
+    "requiredTools": [
+      "sh",
+      "md5sum",
+      "stat",
+      "chmod",
+      "ln",
+      "readlink",
+      "df"
+    ],
+    "waylandEnv": "XDG_RUNTIME_DIR=/run/user/root WAYLAND_DISPLAY=wayland-1",
+    "waylandEnvSource": "systemctl show gui -p Environment",
+    "waylandEnvNote": "UI 的 --self-check 需要 wayland 会话（platform.screen 要真铺一层）。安装器在 adb shell 里跑，默认没有这个环境；先读 gui.service 的 Environment，读不到用本兜底值。",
+    "optionalTools": [
+      "systemctl",
+      "getprop",
+      "sha256sum"
+    ]
+  },
+  "paths": {
+    "root": "/blackbox/okamibox",
+    "versionsDir": "<root>/versions",
+    "currentLink": "<root>/current",
+    "incomingRoot": "<root>/upgrade",
+    "stateDir": "<root>/state",
+    "seqFile": "<root>/state/seq",
+    "lastGoodSeqFile": "<root>/state/last_good_seq",
+    "versionFile": "<root>/VERSION",
+    "backupDir": "<root>/backup",
+    "logDir": "<root>/log",
+    "deployLog": "<root>/log/deploy.log",
+    "runDir": "<root>/run",
+    "installManifestOnDevice": "<root>/deploy/install-manifest.sh",
+    "mirrorCandidates": [
+      "/mnt/media_rw/sd/home",
+      "/mnt/media_rw/emulated/home"
+    ],
+    "mirrorSubdir": "okamibox"
+  },
+  "safety": {
+    "comment": "按前缀拒绝的绝对目标；root 类目标本身在 <root> 下，另外禁 dst 含 .. 或绝对路径。",
+    "denyAbsPrefixes": [
+      "/blackbox/upgrade",
+      "/blackbox/state",
+      "/blackbox/svc",
+      "/blackbox/opt",
+      "/blackbox/apps",
+      "/usr",
+      "/boot",
+      "/dev",
+      "/proc",
+      "/sys",
+      "/tmp"
+    ],
+    "forbidRootWrite": true
+  },
+  "services": {
+    "main": {
+      "unit": "okamibox.service",
+      "stopBeforeSwitch": true,
+      "startAfterSwitch": true,
+      "probeArgv": [
+        "systemctl",
+        "is-active",
+        "--quiet",
+        "okamibox.service"
+      ],
+      "probeTimeoutSec": 10
+    },
+    "watchdog": {
+      "unit": "okamibox-watchdog.service",
+      "optional": true,
+      "stopBeforeSwitch": false,
+      "startAfterSwitch": true
+    }
+  },
+  "selfCheck": {
+    "argv": [
+      "--self-check"
+    ],
+    "fallbackArgv": [
+      [
+        "--version"
+      ],
+      [
+        "--print-paths"
+      ]
+    ],
+    "timeoutSec": 20,
+    "crashSignals": [
+      139,
+      134,
+      135
+    ],
+    "crashIsWarn": true,
+    "crashWarnRequires": "APPS_INIT",
+    "crashNote": "自检进程被信号终止（139=SIGSEGV/134=SIGABRT）时：如果 stdout 里已出现 APPS_INIT（说明 UI 初始化过），降级为 WARN 并写 fault，不把『文件已正确安装』判成安装失败——但必须明确报出来让人修。2026-11-30 真机实测：--seconds 3 能跑 264 帧、退出清理全做完，最后一步 SIGSEGV。"
+  },
+  "idempotency": {
+    "backupNaming": "<prevSeq>",
+    "comment": "同一 build_id 重复安装：复用已有 seq、不新建版本目录、备份覆盖同名目录，永不加 -2 后缀。",
+    "cronAllowed": false
+  },
+  "files": [
+    {
+      "id": "bin.okamibox",
+      "src": "build/okamibox",
+      "dst": "bin/okamibox",
+      "base": "root",
+      "mode": "0755",
+      "kind": "elf",
+      "mirror": false,
+      "required": true,
+      "overwrite": true,
+      "owner": "platform+appscreen"
+    },
+    {
+      "id": "bin.watchdog",
+      "src": "build/okamibox-watchdog",
+      "dst": "bin/okamibox-watchdog",
+      "base": "root",
+      "mode": "0755",
+      "kind": "elf",
+      "mirror": false,
+      "required": false,
+      "overwrite": true,
+      "owner": "platform"
+    },
+    {
+      "id": "bin.okamid",
+      "src": "build/okamid",
+      "dst": "bin/okamid",
+      "base": "root",
+      "mode": "0755",
+      "kind": "elf",
+      "mirror": false,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "bin.okhelp",
+      "src": "build/okhelp",
+      "dst": "bin/okhelp",
+      "base": "root",
+      "mode": "0755",
+      "kind": "elf",
+      "mirror": false,
+      "required": true,
+      "overwrite": true,
+      "note": "独立自愈工具：体检、修复、诊断包、恢复指引、FAQ。不占 8 屏；屏幕被 DJI 占着时也能从 adb/shell 用。复用 okamid 的 svc_heal 规则，不重新实现第二套。",
+      "owner": "platform"
+    },
+    {
+      "id": "svc.unit.main",
+      "src": "deploy/units/okamibox.service",
+      "dst": "/etc/systemd/system/okamibox.service",
+      "base": "abs",
+      "mode": "0644",
+      "kind": "systemd",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "postActions": [
+        "systemd-daemon-reload",
+        "systemd-enable:okamibox.service"
+      ],
+      "assertContains": [
+        "Type=simple",
+        "Restart=on-failure",
+        "KillMode=process"
+      ],
+      "assertNotContains": [
+        "MemoryMax"
+      ],
+      "note": "本文件由部署器维护（怎么被 systemd 拉起属于部署契约）。**必须是 Type=simple**：本二进制从未实现 sd_notify(READY=1)/WATCHDOG=1（src/ 里 sd_notify 出现 0 次），用 notify 会让 systemd 一直等到 TimeoutStartUSec(90s) 才判启动失败、再按 Restart 重试 10 次进 StartLimit，表现出来就是「开机卡在 DJI 界面、我们的 UI 一次都没出来过」（2026-12-01 01:43 修）。进程存活由 Restart=on-failure + okhelp 兜底；docs/11 C7 的 watchdog.deadline_ms 是 core 自己的 wd_beat 心跳，跟 systemd WatchdogSec 不是一回事。",
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "svc.unit.watchdog",
+      "src": "deploy/units/okamibox-watchdog.service",
+      "dst": "/etc/systemd/system/okamibox-watchdog.service",
+      "base": "abs",
+      "mode": "0644",
+      "kind": "systemd",
+      "mirror": true,
+      "required": false,
+      "overwrite": true,
+      "postActions": [
+        "systemd-daemon-reload",
+        "systemd-enable:okamibox-watchdog.service"
+      ],
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "svc.unit.okamid",
+      "src": "svc/systemd/okamid.service",
+      "dst": "/etc/systemd/system/okamid.service",
+      "base": "abs",
+      "mode": "0644",
+      "kind": "systemd",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "postActions": [
+        "systemd-daemon-reload",
+        "systemd-enable:okamid.service"
+      ],
+      "assertContains": [
+        "KillMode=process"
+      ],
+      "assertNotContains": [
+        "MemoryMax"
+      ],
+      "note": "svc 层契约：KillMode=process（stop 不得连带杀 MC 子进程）；禁止 MemoryMax（会把 java 一起 OOM）",
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "cfg.default",
+      "src": "deploy/config/okamibox.conf.default",
+      "dst": "/etc/okamibox/okamibox.conf",
+      "base": "abs",
+      "mode": "0644",
+      "kind": "config",
+      "mirror": true,
+      "required": true,
+      "overwrite": false,
+      "note": "默认配置第二副本：/blackbox 被格式化后 /etc 还有一份（docs/11 C1）。overwrite=false -> 不覆盖用户改过的配置。键集以 docs/11 C7 为准。",
+      "owner": "architect+svcdeploy"
+    },
+    {
+      "id": "dev.lib",
+      "src": "deploy/device/lib.sh",
+      "dst": "deploy/lib.sh",
+      "base": "root",
+      "mode": "0644",
+      "kind": "sh",
+      "mirror": false,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "dev.apply",
+      "src": "deploy/device/deploy-apply.sh",
+      "dst": "deploy/deploy-apply.sh",
+      "base": "root",
+      "mode": "0755",
+      "kind": "sh",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "dev.rollback",
+      "src": "deploy/device/deploy-rollback.sh",
+      "dst": "deploy/deploy-rollback.sh",
+      "base": "root",
+      "mode": "0755",
+      "kind": "sh",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "dev.uninstall",
+      "src": "deploy/device/deploy-uninstall.sh",
+      "dst": "deploy/deploy-uninstall.sh",
+      "base": "root",
+      "mode": "0755",
+      "kind": "sh",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "dev.manifest",
+      "src": "deploy/gen/generated/install-manifest.g.sh",
+      "dst": "deploy/install-manifest.sh",
+      "base": "root",
+      "mode": "0644",
+      "kind": "sh",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "font.cjk",
+      "src": "deploy/fonts/Deng-Sub.ttf",
+      "dst": "fonts/Deng-Sub.ttf",
+      "base": "root",
+      "mode": "0644",
+      "kind": "config",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "note": "中文主字体（Windows 等线 DengXian 子集：3890 字符，1.7 MB；用户 2026-12-01 选定）",
+      "owner": "uitoolkit"
+    },
+    {
+      "id": "font.sg",
+      "src": "deploy/fonts/SG.ttf",
+      "dst": "fonts/SG.ttf",
+      "base": "root",
+      "mode": "0644",
+      "kind": "config",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "note": "拉丁主字体（HTML 的 font-family:'SG'，数字/英文/时间）",
+      "owner": "uitoolkit"
+    },
+    {
+      "id": "font.cv",
+      "src": "deploy/fonts/CV.ttf",
+      "dst": "fonts/CV.ttf",
+      "base": "root",
+      "mode": "0644",
+      "kind": "config",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "note": "手写体（HTML 的 font-family:'CV'，用于 Logs / Jan 1）",
+      "owner": "uitoolkit"
+    },
+    {
+      "id": "font.jbm",
+      "src": "deploy/fonts/JBM.ttf",
+      "dst": "fonts/JBM.ttf",
+      "base": "root",
+      "mode": "0644",
+      "kind": "config",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "note": "等宽体（HTML 的 font-family:'JBM'，用于日志时间戳）",
+      "owner": "uitoolkit"
+    },
+    {
+      "id": "font.conf",
+      "src": "deploy/fonts/fonts.conf",
+      "dst": "fonts/fonts.conf",
+      "base": "root",
+      "mode": "0644",
+      "kind": "config",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "note": "fontconfig 配置：把 <root>/fonts 加进搜索路径（设备自带字体没有汉字）",
+      "owner": "uitoolkit"
+    }
+  ]
+}

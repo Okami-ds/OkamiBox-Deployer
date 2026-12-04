@@ -1,0 +1,757 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="OkamiBox 部署器"
+        Width="1280" Height="820" MinWidth="1120" MinHeight="720"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" ResizeMode="CanResize"
+        Background="{DynamicResource Bg}"
+        FontFamily="Microsoft YaHei UI" Foreground="{DynamicResource Fg}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display">
+
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"
+                        CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="theme.xaml"/>
+      </ResourceDictionary.MergedDictionaries>
+
+      <!-- 图标：24x24 坐标系、线性描边，随主题反色 -->
+      <Geometry x:Key="Ico.Device">M3.5,7.5 H8 L9.5,5 H14.5 L16,7.5 H20.5 V18.5 H3.5 Z M8,13 A4,4 0 1,0 16,13 A4,4 0 1,0 8,13 Z</Geometry>
+      <Geometry x:Key="Ico.Deploy">M12,15.5 V4.5 M8,8.5 L12,4.5 L16,8.5 M3.5,15.5 V19.5 H20.5 V15.5</Geometry>
+      <Geometry x:Key="Ico.Manage">M3.5,4.5 H20.5 V19.5 H3.5 Z M3.5,8.5 H20.5 M6.5,6.5 L6.6,6.5 M9.5,6.5 L9.6,6.5 M13,6.5 L13.1,6.5</Geometry>
+      <Geometry x:Key="Ico.Android">M7,3.5 H17 V20.5 H7 Z M10,17.8 H14 M10,6.5 L10.1,6.5</Geometry>
+      <Geometry x:Key="Ico.Woa">M3.5,3.5 H11 V11 H3.5 Z M13,3.5 H20.5 V11 H13 Z M3.5,13 H11 V20.5 H3.5 Z M13,13 H20.5 V20.5 H13 Z</Geometry>
+      <Geometry x:Key="Ico.Tools">M3.5,9.5 H20.5 V19.5 H3.5 Z M8.5,9.5 V6.5 H15.5 V9.5 M3.5,14 H20.5</Geometry>
+      <Geometry x:Key="Ico.Log">M5.5,3.5 H14 L18.5,8 V20.5 H5.5 Z M14,3.5 V8 H18.5 M8.5,12 H15.5 M8.5,15.5 H15.5 M8.5,8.5 H11</Geometry>
+      <Geometry x:Key="Ico.About">M12,21 A9,9 0 1,0 12,3 A9,9 0 1,0 12,21 Z M12,10.8 V16.5 M12,7.6 L12.01,7.6</Geometry>
+      <Geometry x:Key="Ico.Moon">M20.5,13.2 A8.5,8.5 0 1,1 10.8,3.5 A6.6,6.6 0 0,0 20.5,13.2 Z</Geometry>
+      <Geometry x:Key="Ico.Sun">M12,16.2 A4.2,4.2 0 1,0 12,7.8 A4.2,4.2 0 1,0 12,16.2 Z M12,2.6 V5.2 M12,18.8 V21.4 M2.6,12 H5.2 M18.8,12 H21.4 M5.4,5.4 L7.2,7.2 M16.8,16.8 L18.6,18.6 M18.6,5.4 L16.8,7.2 M7.2,16.8 L5.4,18.6</Geometry>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Grid Background="{DynamicResource Bg}"
+        TextElement.FontFamily="{DynamicResource FF}"
+        TextElement.Foreground="{DynamicResource Fg}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="238"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- ============================ 侧栏 ============================ -->
+    <Border Grid.Column="0" Background="{DynamicResource Side}">
+      <Border BorderBrush="{DynamicResource LineSoft}" BorderThickness="0,0,1,0">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <Grid Grid.Row="0" Height="78" Margin="18,0,12,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Width="38" Height="38" CornerRadius="11" Background="{DynamicResource GradAmber}" VerticalAlignment="Center">
+              <TextBlock Text="OK" FontFamily="{DynamicResource FM}" FontWeight="Bold" FontSize="14"
+                         Foreground="{DynamicResource OnAmber}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
+              <TextBlock Text="OkamiBox" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Fg}"/>
+              <TextBlock Text="部署器 · DEPLOYER" FontSize="10" Foreground="{DynamicResource FgDim}" Margin="0,2,0,0"/>
+            </StackPanel>
+          </Grid>
+
+          <Border Grid.Row="1" Style="{DynamicResource Hr}" Margin="18,0,18,10"/>
+
+          <StackPanel x:Name="NavPanel" Grid.Row="2">
+            <RadioButton x:Name="NavDevice" Style="{DynamicResource NavItem}" GroupName="nav" Tag="{DynamicResource Ico.Device}" Content="设备" IsChecked="True"/>
+            <RadioButton x:Name="NavDeploy" Style="{DynamicResource NavItem}" GroupName="nav" Tag="{DynamicResource Ico.Deploy}" Content="部署"/>
+            <RadioButton x:Name="NavManage" Style="{DynamicResource NavItem}" GroupName="nav" Tag="{DynamicResource Ico.Manage}" Content="管理台"/>
+            <RadioButton x:Name="NavAndroid" Style="{DynamicResource NavItem}" GroupName="nav" Tag="{DynamicResource Ico.Android}" Content="安卓系统"/>
+            <RadioButton x:Name="NavWoa" Style="{DynamicResource NavItem}" GroupName="nav" Tag="{DynamicResource Ico.Woa}" Content="WOA"/>
+            <RadioButton x:Name="NavTools" Style="{DynamicResource NavItem}" GroupName="nav" Tag="{DynamicResource Ico.Tools}" Content="维护"/>
+            <RadioButton x:Name="NavLog" Style="{DynamicResource NavItem}" GroupName="nav" Tag="{DynamicResource Ico.Log}" Content="日志"/>
+            <RadioButton x:Name="NavAbout" Style="{DynamicResource NavItem}" GroupName="nav" Tag="{DynamicResource Ico.About}" Content="关于"/>
+          </StackPanel>
+
+          <StackPanel Grid.Row="3" Margin="20,10,18,18">
+            <Border Style="{DynamicResource Hr}" Margin="0,0,0,12"/>
+            <StackPanel Orientation="Horizontal">
+              <Ellipse x:Name="SideDot" Width="7" Height="7" Fill="{DynamicResource FgDim}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="SideStatus" Text="正在检测设备…" Margin="7,0,0,0" Style="{DynamicResource Txt.Dim}"/>
+            </StackPanel>
+            <TextBlock x:Name="TxtSideVersion" Text="—" Style="{DynamicResource Txt.Dim}" Margin="0,7,0,0"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Border>
+
+    <!-- ============================ 主区 ============================ -->
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="54"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <Grid x:Name="TitleBar" Grid.Row="0" Background="{DynamicResource Bg}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+          <TextBlock x:Name="TxtPageTitle" Text="设备" FontSize="12.5" Foreground="{DynamicResource FgMuted}"/>
+          <TextBlock x:Name="TxtPageCrumb" Text="／ 概览" FontSize="12.5" Foreground="{DynamicResource FgDim}" Margin="6,0,0,0"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,10,0">
+          <Border x:Name="ChipDev" Style="{DynamicResource Chip}" Margin="0,0,10,0">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse x:Name="ChipDot" Width="7" Height="7" Fill="{DynamicResource FgDim}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TxtChip" Text="检测中" Margin="7,0,0,0" FontSize="11.5" Foreground="{DynamicResource FgMuted}"/>
+            </StackPanel>
+          </Border>
+          <Button x:Name="BtnTheme" Style="{DynamicResource BtnTitle}" ToolTip="切换深色 / 浅色">
+            <Grid Width="17" Height="17">
+              <Viewbox x:Name="IcoMoon">
+                <Grid Width="24" Height="24">
+                  <Path Data="{DynamicResource Ico.Moon}" Stroke="{DynamicResource Fg}" StrokeThickness="1.8"
+                        StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                        Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+              </Viewbox>
+              <Viewbox x:Name="IcoSun" Visibility="Collapsed">
+                <Grid Width="24" Height="24">
+                  <Path Data="{DynamicResource Ico.Sun}" Stroke="{DynamicResource Fg}" StrokeThickness="1.8"
+                        StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                        Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+              </Viewbox>
+            </Grid>
+          </Button>
+          <Button x:Name="BtnMin" Style="{DynamicResource BtnTitle}" Content="—" ToolTip="最小化"/>
+          <Button x:Name="BtnMax" Style="{DynamicResource BtnTitle}" Content="▢" ToolTip="最大化"/>
+          <Button x:Name="BtnClose" Style="{DynamicResource BtnTitleClose}" Content="✕" ToolTip="关闭"/>
+        </StackPanel>
+      </Grid>
+
+      <Grid Grid.Row="1" Margin="24,4,24,20">
+
+        <!-- ==================== 页面：设备 ==================== -->
+        <Grid x:Name="PageDevice" Visibility="Visible">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{DynamicResource Panel}" Padding="24">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="290"/>
+              </Grid.ColumnDefinitions>
+
+              <StackPanel Grid.Column="0">
+                <StackPanel Orientation="Horizontal">
+                  <Border Background="{DynamicResource ChipWarnBg}" BorderBrush="{DynamicResource ChipWarnBorder}" BorderThickness="1" CornerRadius="7" Padding="8,3" VerticalAlignment="Center">
+                    <TextBlock x:Name="DevBadge" Text="未连接" FontSize="10.5" Foreground="{DynamicResource Warn}"/>
+                  </Border>
+                  <TextBlock x:Name="DevModel" Text="等待设备" FontSize="25" FontWeight="Bold"
+                             Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="DevSub" Text="用 USB 连接 DJI Osmo Action 5 Pro，并在相机上确认「允许 USB 调试」。"
+                           Style="{DynamicResource Txt.Muted}" Margin="0,8,0,0"/>
+
+                <Grid Margin="0,22,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.15*"/>
+                    <ColumnDefinition Width="0.9*"/>
+                    <ColumnDefinition Width="0.9*"/>
+                    <ColumnDefinition Width="0.85*"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0">
+                    <TextBlock Text="序列号" Style="{DynamicResource Txt.Dim}"/>
+                    <TextBlock x:Name="DevSerial" Text="—" Style="{DynamicResource Txt.Mono}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1">
+                    <TextBlock Text="Android" Style="{DynamicResource Txt.Dim}"/>
+                    <TextBlock x:Name="DevAndroid" Text="—" Style="{DynamicResource Txt.Mono}" Margin="0,5,0,0"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="已装版本" Style="{DynamicResource Txt.Dim}"/>
+                    <TextBlock x:Name="DevInstalled" Text="未安装" Style="{DynamicResource Txt.Mono}" Margin="0,5,0,0"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="3">
+                    <TextBlock Text="服务" Style="{DynamicResource Txt.Dim}"/>
+                    <TextBlock x:Name="DevService" Text="—" Style="{DynamicResource Txt.Mono}" Margin="0,5,0,0"/>
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+
+              <Grid Grid.Column="1" Margin="10,0,0,0">
+                <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right">
+                  <Button x:Name="BtnGoDeploy" Style="{DynamicResource BtnPrimary}" Content="开始部署" Width="132"/>
+                  <Button x:Name="BtnGoManage" Style="{DynamicResource BtnGhost}" Content="打开管理台" Width="132" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{DynamicResource PanelFlat}" Margin="0,0,7,0">
+              <StackPanel>
+                <TextBlock Text="安装根剩余空间" Style="{DynamicResource Txt.Dim}"/>
+                <TextBlock x:Name="KpiSpace" Text="—" Style="{DynamicResource Txt.Num}" Margin="0,6,0,0"/>
+                <TextBlock x:Name="KpiSpaceSub" Text="/blackbox" Style="{DynamicResource Txt.Dim}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{DynamicResource PanelFlat}" Margin="7,0,7,0">
+              <StackPanel>
+                <TextBlock Text="manifest 文件条目" Style="{DynamicResource Txt.Dim}"/>
+                <TextBlock x:Name="KpiFiles" Text="—" Style="{DynamicResource Txt.Num}" Margin="0,6,0,0"/>
+                <TextBlock x:Name="KpiFilesSub" Text="required + optional" Style="{DynamicResource Txt.Dim}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{DynamicResource PanelFlat}" Margin="7,0,7,0">
+              <StackPanel>
+                <TextBlock Text="包体积" Style="{DynamicResource Txt.Dim}"/>
+                <TextBlock x:Name="KpiSize" Text="—" Style="{DynamicResource Txt.Num}" Margin="0,6,0,0"/>
+                <TextBlock x:Name="KpiSizeSub" Text="计划推送总量" Style="{DynamicResource Txt.Dim}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Column="3" Style="{DynamicResource PanelFlat}" Margin="7,0,0,0">
+              <StackPanel>
+                <TextBlock Text="构建" Style="{DynamicResource Txt.Dim}"/>
+                <TextBlock x:Name="KpiBuild" Text="—" Style="{DynamicResource Txt.Mono}" FontSize="15" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="KpiBuildSub" Text="build/BUILD_ID" Style="{DynamicResource Txt.Dim}" Margin="0,6,0,0"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <Border Grid.Row="2" Style="{DynamicResource Panel}" Margin="0,14,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="300"/>
+              </Grid.ColumnDefinitions>
+              <Viewbox x:Name="HeroArt" Width="292" Height="189" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                       Margin="0,0,-8,-2" Grid.ColumnSpan="2" IsHitTestVisible="False" Opacity="0.45">
+                <Canvas Width="260" Height="168">
+                  <!-- 机身 -->
+                  <Rectangle Canvas.Left="3" Canvas.Top="3" Width="254" Height="162" RadiusX="28" RadiusY="28"
+                             Stroke="{DynamicResource Fg}" StrokeThickness="1.9">
+                    <Rectangle.Fill>
+                      <SolidColorBrush Color="{DynamicResource CFg}" Opacity="0.05"/>
+                    </Rectangle.Fill>
+                  </Rectangle>
+                  <!-- 前置屏 -->
+                  <Rectangle Canvas.Left="23" Canvas.Top="25" Width="86" Height="118" RadiusX="6" RadiusY="6"
+                             Stroke="{DynamicResource Fg}" StrokeThickness="1.5"/>
+                  <Rectangle Canvas.Left="26" Canvas.Top="28" Width="80" Height="112" RadiusX="4" RadiusY="4">
+                    <Rectangle.Fill>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="0.35,1">
+                        <GradientStop Color="#2E6394" Offset="0"/>
+                        <GradientStop Color="#132437" Offset="1"/>
+                      </LinearGradientBrush>
+                    </Rectangle.Fill>
+                  </Rectangle>
+                  <Path Data="M26,100 C44,88 62,98 78,89 L106,100 L106,140 L26,140 Z" Fill="#FFFFFF" Opacity="0.3"/>
+                  <Path Data="M26,118 C48,107 66,116 84,107 L106,116 L106,140 L26,140 Z" Fill="#FFFFFF" Opacity="0.18"/>
+                  <Rectangle Canvas.Left="31" Canvas.Top="33" Width="27" Height="5" RadiusX="2.5" RadiusY="2.5"
+                             Fill="#FFFFFF" Opacity="0.55"/>
+                  <TextBlock Canvas.Left="31" Canvas.Top="121" Text="4K30·RS" FontFamily="{DynamicResource FM}"
+                             FontSize="6.2" Foreground="#FFFFFF" Opacity="0.65"/>
+                  <!-- 镜头 -->
+                  <Ellipse Canvas.Left="138" Canvas.Top="24" Width="112" Height="112"
+                           Stroke="{DynamicResource Amber}" StrokeThickness="1.7"/>
+                  <Ellipse Canvas.Left="147" Canvas.Top="33" Width="94" Height="94"
+                           Stroke="{DynamicResource Fg}" StrokeThickness="1.1" Opacity="0.6"/>
+                  <Ellipse Canvas.Left="158" Canvas.Top="44" Width="72" Height="72"
+                           Stroke="{DynamicResource Fg}" StrokeThickness="1.3">
+                    <Ellipse.Fill>
+                      <SolidColorBrush Color="{DynamicResource CFg}" Opacity="0.09"/>
+                    </Ellipse.Fill>
+                  </Ellipse>
+                  <Path Data="M181,68 A26,26 0 0,1 210,92" Stroke="{DynamicResource Fg}" StrokeThickness="2.4"
+                        Opacity="0.42" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  <Ellipse Canvas.Left="185" Canvas.Top="71" Width="18" Height="18"
+                           Stroke="{DynamicResource Fg}" StrokeThickness="1" Opacity="0.32"/>
+                  <!-- 麦克风孔 -->
+                  <Ellipse Canvas.Left="32" Canvas.Top="13" Width="3" Height="3" Fill="{DynamicResource Fg}" Opacity="0.4"/>
+                  <Ellipse Canvas.Left="39" Canvas.Top="13" Width="3" Height="3" Fill="{DynamicResource Fg}" Opacity="0.4"/>
+                  <Ellipse Canvas.Left="46" Canvas.Top="13" Width="3" Height="3" Fill="{DynamicResource Fg}" Opacity="0.4"/>
+                  <!-- 铭牌 -->
+                  <TextBlock Canvas.Left="150" Canvas.Top="141" Text="ACTION 5 PRO" FontFamily="{DynamicResource FM}"
+                             FontSize="7" FontWeight="Bold" Foreground="{DynamicResource Fg}" Opacity="0.5"/>
+                </Canvas>
+              </Viewbox>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="下一步" Style="{DynamicResource Txt.H3}"/>
+                <TextBlock Text="① 只预检：检查 adb / 型号 / 空间 / 可写，不写任何文件。&#10;② 开始部署：备份上一版 → 推送 → chmod + md5 回读 → 原子切换 → 设备侧自检。&#10;③ 全程单清单驱动（deploy/manifest.json），失败自动保留上一版，可一键回滚。"
+                           Style="{DynamicResource Txt.Muted}" Margin="0,8,0,0" LineHeight="21"/>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                  <Button x:Name="BtnQuickPreflight" Style="{DynamicResource BtnGhost}" Content="只预检"/>
+                  <Button x:Name="BtnQuickRollback" Style="{DynamicResource BtnGhost}" Content="回滚到上一版" Margin="8,0,0,0" IsEnabled="False"/>
+                  <Button x:Name="BtnRefresh" Style="{DynamicResource BtnGhost}" Content="重新检测" Margin="8,0,0,0"/>
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="24,0,0,0">
+                <Border Style="{DynamicResource Inset}" Padding="12,10">
+                  <StackPanel>
+                    <TextBlock Text="adb" Style="{DynamicResource Txt.Dim}"/>
+                    <TextBlock x:Name="TxtAdbPath" Text="—" Style="{DynamicResource Txt.Mono}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Border>
+                <Border Style="{DynamicResource Inset}" Padding="12,10" Margin="0,8,0,0">
+                  <StackPanel>
+                    <TextBlock Text="仓库" Style="{DynamicResource Txt.Dim}"/>
+                    <TextBlock x:Name="TxtRepoPath" Text="—" Style="{DynamicResource Txt.Mono}" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- ==================== 页面：部署 ==================== -->
+        <Grid x:Name="PageDeploy" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{DynamicResource Panel}" Padding="18,14">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="目标平台" Style="{DynamicResource Txt.Dim}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                <RadioButton x:Name="TgtCam" GroupName="tgt" Style="{DynamicResource Opt}" Content="相机 UI（已就绪）" IsChecked="True"/>
+                <RadioButton x:Name="TgtAndroid" GroupName="tgt" Style="{DynamicResource Opt}" Content="安卓系统（未开发）" Margin="18,0,0,0" IsEnabled="False"/>
+                <RadioButton x:Name="TgtWoa" GroupName="tgt" Style="{DynamicResource Opt}" Content="WOA（未开发）" Margin="18,0,0,0" IsEnabled="False"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="ChkStart" Style="{DynamicResource Chk}" Content="装完启动 UI" VerticalAlignment="Center"/>
+                <CheckBox x:Name="ChkDry" Style="{DynamicResource Chk}" Content="只预检（不写设备）" Margin="16,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="1" Style="{DynamicResource Panel}" Padding="18,14" Margin="0,12,0,0">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,20,0">
+                <TextBlock x:Name="ProgTitle" Text="待命" Style="{DynamicResource Txt.H3}"/>
+                <TextBlock x:Name="ProgSub" Text="点「开始部署」把 OkamiBox 装到相机" Style="{DynamicResource Txt.Dim}"
+                           Margin="10,2,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnPreflight" Style="{DynamicResource BtnGhost}" Content="只预检"/>
+                <Button x:Name="BtnDeploy" Style="{DynamicResource BtnPrimary}" Content="开始部署" Margin="8,0,0,0"/>
+                <Button x:Name="BtnRollback" Style="{DynamicResource BtnGhost}" Content="回滚" Margin="8,0,0,0" IsEnabled="False"/>
+                <Button x:Name="BtnUninstall" Style="{DynamicResource BtnDanger}" Content="卸载" Margin="8,0,0,0"/>
+              </StackPanel>
+              <Grid x:Name="ProgTrack" Grid.Row="1" Grid.ColumnSpan="2" Height="6" Margin="0,14,0,0" ClipToBounds="True">
+                <Border Style="{DynamicResource BarTrack}"/>
+                <Border x:Name="ProgFill" Style="{DynamicResource BarFill}" Width="0"/>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="2" Style="{DynamicResource PanelFlat}" Padding="0" Margin="0,12,0,0" MinHeight="180">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <Grid Grid.Row="0" Margin="14,10,14,8">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="日志" Style="{DynamicResource Txt.H3}"/>
+                  <TextBlock x:Name="LogHint" Text="实时输出 · OK-PROGRESS 解析" Style="{DynamicResource Txt.Dim}" Margin="10,2,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <Button x:Name="BtnClearLog" Style="{DynamicResource BtnLink}" Content="清空"/>
+                  <Button x:Name="BtnOpenLogDir" Style="{DynamicResource BtnLink}" Content="打开日志目录" Margin="14,0,0,0"/>
+                </StackPanel>
+              </Grid>
+              <Border Grid.Row="1" Background="{DynamicResource LogBg}" CornerRadius="0,0,12,12" ClipToBounds="True">
+                <RichTextBox x:Name="LogBox" Style="{DynamicResource LogBox}"/>
+              </Border>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- ==================== 页面：管理台 ==================== -->
+        <ScrollViewer x:Name="PageManage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <Border Style="{DynamicResource Panel}" Padding="22">
+              <StackPanel>
+                <Grid>
+                  <StackPanel>
+                    <TextBlock Text="本机管理台（不用装任何东西）" Style="{DynamicResource Txt.H2}"/>
+                    <TextBlock Text="在电脑上起一个只监听 127.0.0.1 的小服务，通过 adb 直接读写相机里的文件；相机端不需要 Python、不需要 DashBox。"
+                               Style="{DynamicResource Txt.Muted}" Margin="0,7,0,0"/>
+                  </StackPanel>
+                  <Border HorizontalAlignment="Right" VerticalAlignment="Top" Style="{DynamicResource Chip}">
+                    <StackPanel Orientation="Horizontal">
+                      <Ellipse x:Name="WebDot" Width="7" Height="7" Fill="{DynamicResource FgDim}" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="WebState" Text="未启动" Margin="7,0,0,0" FontSize="11.5" Foreground="{DynamicResource FgMuted}"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+                <Grid Margin="0,16,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="端口" Style="{DynamicResource Txt.Dim}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                  <TextBox x:Name="WebPort" Grid.Column="1" Style="{DynamicResource Input}" Text="8787"/>
+                  <Button x:Name="BtnWebStart" Grid.Column="2" Style="{DynamicResource BtnPrimary}" Content="启动服务" Margin="10,0,0,0"/>
+                  <Button x:Name="BtnWebStop" Grid.Column="3" Style="{DynamicResource BtnGhost}" Content="停止" Margin="8,0,0,0" IsEnabled="False"/>
+                  <CheckBox x:Name="ChkLan" Grid.Column="4" Style="{DynamicResource Chk}" Content="允许局域网访问" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="BtnWebOpen" Style="{DynamicResource BtnGhost}" Content="在浏览器打开" IsEnabled="False"/>
+                    <Button x:Name="BtnWebCopy" Style="{DynamicResource BtnGhost}" Content="复制链接" Margin="8,0,0,0" IsEnabled="False"/>
+                  </StackPanel>
+                </Grid>
+
+                <Border Style="{DynamicResource Inset}" Padding="12,10" Margin="0,14,0,0">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="地址" Style="{DynamicResource Txt.Dim}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="WebUrl" Text="—" Style="{DynamicResource Txt.Mono}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+                <TextBlock x:Name="WebHint" Text="提示：服务只允许本机访问；关掉部署器窗口会自动停止服务。"
+                           Style="{DynamicResource Txt.Dim}" Margin="0,10,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{DynamicResource Panel}" Padding="22" Margin="0,14,0,0">
+              <StackPanel>
+                <TextBlock Text="相机端面板（DashBox，可选）" Style="{DynamicResource Txt.H2}"/>
+                <TextBlock Text="如果你的相机上已经装了 DJIAc5PDashBox 的 dashboard（Python 版，监听 8080），可以一键转发到本机浏览器；功能更全（相册缩略图、WiFi、摄像头推流、MC）。"
+                           Style="{DynamicResource Txt.Muted}" Margin="0,7,0,0"/>
+                <Grid Margin="0,14,0,0">
+                  <StackPanel Orientation="Horizontal">
+                    <Border Style="{DynamicResource Chip}">
+                      <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="DevPanelDot" Width="7" Height="7" Fill="{DynamicResource FgDim}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DevPanelState" Text="未检测" Margin="7,0,0,0" FontSize="11.5" Foreground="{DynamicResource FgMuted}"/>
+                      </StackPanel>
+                    </Border>
+                    <Button x:Name="BtnDevPanelCheck" Style="{DynamicResource BtnGhost}" Content="重新检测" Margin="12,0,0,0" Height="34"/>
+                    <Button x:Name="BtnDevPanelOpen" Style="{DynamicResource BtnPrimary}" Content="转发并打开" Margin="8,0,0,0" Height="34" IsEnabled="False"/>
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{DynamicResource Panel}" Padding="22" Margin="0,14,0,0">
+              <StackPanel>
+                <TextBlock Text="没有浏览器？" Style="{DynamicResource Txt.H3}"/>
+                <TextBlock Text="如果系统里没有可用的默认浏览器，页面会打不开。可以：① 勾选上面的「允许局域网访问」再启动服务，然后用手机或另一台电脑打开显示的地址；② 或者干脆不用浏览器——设备页的指标、部署页的日志都不依赖它。"
+                           Style="{DynamicResource Txt.Muted}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ==================== 页面：安卓 ==================== -->
+        <ScrollViewer x:Name="PageAndroid" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <Border Style="{DynamicResource Panel}" Padding="24">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="安卓系统部署" Style="{DynamicResource Txt.H1}"/>
+                  <TextBlock Text="目标：把 OkamiBox 作为 Android 侧的可启动系统/组件部署到相机存储。当前状态——接口已就绪，载荷与设备侧安装脚本尚未完成。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,10,0,0" MaxWidth="720" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <Border Grid.Column="1" Style="{DynamicResource Chip}" VerticalAlignment="Top">
+                  <TextBlock Text="未开发完成" FontSize="11.5" Foreground="{DynamicResource Warn}"/>
+                </Border>
+              </Grid>
+            </Border>
+
+            <Border Style="{DynamicResource Panel}" Padding="22" Margin="0,14,0,0">
+              <StackPanel>
+                <TextBlock Text="已经定死的接口（CONTRACTS §9.2.2）" Style="{DynamicResource Txt.H3}"/>
+                <StackPanel Margin="0,12,0,0">
+                  <TextBlock Text="• boot/android.json —— 设备侧唯一真相，≤512B，target 必须等于文件名，装完由对方脚本写入。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,0,0,6"/>
+                  <TextBlock Text="• deploy/manifest.json 的 payloads[] —— 每项 {kind, version, url_env, provider?}，URL 只走环境变量。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,0,0,6"/>
+                  <TextBlock Text="• tools/install.ps1 -Target android —— 只做「下载 → 校验 sha256 → 交给对方安装脚本」，我们只验证 installed=true。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,0,0,6"/>
+                  <TextBlock Text="• 我们绝不解包镜像、不写 /dev/block、不 dd、不 fastboot（BRIEF §9）。"
+                             Style="{DynamicResource Txt.Muted}"/>
+                </StackPanel>
+                <Border Style="{DynamicResource Inset}" Padding="12,10" Margin="0,14,0,0">
+                  <TextBlock x:Name="AndroidStatus" Text="当前：manifest.payloads 里没有 kind=android 的条目 → 部署入口禁用。补齐载荷后此页会自动变为可用。"
+                             Style="{DynamicResource Txt.Mono}" FontSize="11.5"/>
+                </Border>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                  <Button x:Name="BtnAndroidDeploy" Style="{DynamicResource BtnPrimary}" Content="部署安卓系统" IsEnabled="False"/>
+                  <TextBlock Text="未实现：不会静默降级成别的动作" Style="{DynamicResource Txt.Dim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ==================== 页面：WOA ==================== -->
+        <ScrollViewer x:Name="PageWoa" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <Border Style="{DynamicResource Panel}" Padding="24">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="WOA 部署" Style="{DynamicResource Txt.H1}"/>
+                  <TextBlock Text="目标：Windows on ARM 作为相机的第二系统。当前状态——与安卓共用同一套 payload + boot 契约，载荷与引导尚未完成。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,10,0,0" MaxWidth="720" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <Border Grid.Column="1" Style="{DynamicResource Chip}" VerticalAlignment="Top">
+                  <TextBlock Text="未开发完成" FontSize="11.5" Foreground="{DynamicResource Warn}"/>
+                </Border>
+              </Grid>
+            </Border>
+
+            <Border Style="{DynamicResource Panel}" Padding="22" Margin="0,14,0,0">
+              <StackPanel>
+                <TextBlock Text="同样的三条边界" Style="{DynamicResource Txt.H3}"/>
+                <StackPanel Margin="0,12,0,0">
+                  <TextBlock Text="• boot/woa.json 是设备侧唯一真相；不带引导镜像，不碰分区表。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,0,0,6"/>
+                  <TextBlock Text="• payloads[].kind = woa；下载地址只在环境变量里。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,0,0,6"/>
+                  <TextBlock Text="• install.ps1 -Target woa 只做交付与校验；启动切换归 UI 的 boot.target。"
+                             Style="{DynamicResource Txt.Muted}"/>
+                </StackPanel>
+                <Border Style="{DynamicResource Inset}" Padding="12,10" Margin="0,14,0,0">
+                  <TextBlock x:Name="WoaStatus" Text="当前：manifest.payloads 里没有 kind=woa 的条目 → 部署入口禁用。"
+                             Style="{DynamicResource Txt.Mono}" FontSize="11.5"/>
+                </Border>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                  <Button x:Name="BtnWoaDeploy" Style="{DynamicResource BtnPrimary}" Content="部署 WOA" IsEnabled="False"/>
+                  <TextBlock Text="未实现：不会静默降级成别的动作" Style="{DynamicResource Txt.Dim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <!-- ==================== 页面：维护 ==================== -->
+        <Grid x:Name="PageTools" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+            <Border Grid.Row="0" Style="{DynamicResource Panel}" Padding="22">
+              <StackPanel>
+                <TextBlock Text="服务与运行" Style="{DynamicResource Txt.H2}"/>
+                <TextBlock Text="这些按钮等价于在相机上执行 systemctl；每一步都会回读状态，不会“看起来成功”。"
+                           Style="{DynamicResource Txt.Muted}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+                <WrapPanel Margin="0,14,0,0">
+                  <Button x:Name="BtnSvcStart" Style="{DynamicResource BtnGhost}" Content="启动 UI" Margin="0,0,8,8"/>
+                  <Button x:Name="BtnSvcStop" Style="{DynamicResource BtnGhost}" Content="停止 UI" Margin="0,0,8,8"/>
+                  <Button x:Name="BtnSvcRestart" Style="{DynamicResource BtnGhost}" Content="重启 UI" Margin="0,0,8,8"/>
+                  <Button x:Name="BtnSvcStatus" Style="{DynamicResource BtnGhost}" Content="查询状态" Margin="0,0,8,8"/>
+                  <Button x:Name="BtnDisk" Style="{DynamicResource BtnGhost}" Content="设备磁盘" Margin="0,0,8,8"/>
+                  <Button x:Name="BtnDevLog" Style="{DynamicResource BtnGhost}" Content="设备日志尾部" Margin="0,0,8,8"/>
+                  <Button x:Name="BtnCleanLog" Style="{DynamicResource BtnGhost}" Content="清理设备日志" Margin="0,0,8,8"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Row="1" Style="{DynamicResource PanelFlat}" Padding="0" Margin="0,14,0,0" MinHeight="180">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="14,10,14,8">
+                  <TextBlock Text="输出" Style="{DynamicResource Txt.H3}"/>
+                  <Button x:Name="BtnClearToolOut" Style="{DynamicResource BtnLink}" Content="清空" HorizontalAlignment="Right"/>
+                </Grid>
+                <Border Grid.Row="1" Background="{DynamicResource LogBg}" CornerRadius="0,0,12,12" ClipToBounds="True">
+                  <RichTextBox x:Name="ToolOut" Style="{DynamicResource LogBox}"/>
+                </Border>
+              </Grid>
+            </Border>
+
+            <Border Grid.Row="2" Style="{DynamicResource Panel}" Padding="22" Margin="0,14,0,0">
+              <StackPanel>
+                <TextBlock Text="危险操作" Style="{DynamicResource Txt.H3}" Foreground="{DynamicResource Danger}"/>
+                <TextBlock Text="卸载会删除设备上 /blackbox/okamibox 与两个 systemd unit（配置与日志保留在 /blackbox/okamibox/log）。"
+                           Style="{DynamicResource Txt.Muted}" Margin="0,7,0,0" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                  <Button x:Name="BtnToolsUninstall" Style="{DynamicResource BtnDanger}" Content="卸载 OkamiBox"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ==================== 页面：日志 ==================== -->
+        <Grid x:Name="PageLog" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+          <Border Style="{DynamicResource Panel}" Padding="22">
+            <Grid>
+              <StackPanel>
+                <TextBlock Text="本地日志" Style="{DynamicResource Txt.H2}"/>
+                <TextBlock x:Name="LogDirText" Text="—" Style="{DynamicResource Txt.Mono}" FontSize="11.5" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="BtnLogRefresh" Style="{DynamicResource BtnGhost}" Content="刷新" Height="34"/>
+                <Button x:Name="BtnLogOpen" Style="{DynamicResource BtnGhost}" Content="打开目录" Height="34" Margin="8,0,0,0"/>
+                <Button x:Name="BtnLogSave" Style="{DynamicResource BtnGhost}" Content="导出当前会话" Height="34" Margin="8,0,0,0"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Border Grid.Row="1" Style="{DynamicResource PanelFlat}" Padding="0" Margin="0,14,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" BorderBrush="{DynamicResource LineSoft}" BorderThickness="0,0,1,0">
+                <ListBox x:Name="LogFiles" Background="Transparent" BorderThickness="0"
+                         Foreground="{DynamicResource FgMuted}" ItemContainerStyle="{DynamicResource LogItem}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+              </Border>
+              <Border Grid.Column="1" Background="{DynamicResource LogBg}" CornerRadius="0,0,12,0" ClipToBounds="True">
+                <Grid>
+                  <RichTextBox x:Name="LogView" Style="{DynamicResource LogBox}"/>
+                  <TextBlock x:Name="LogPlaceholder" Text="← 左侧选一个日志文件"
+                             Style="{DynamicResource Txt.Dim}" IsHitTestVisible="False"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+              </Border>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- ==================== 页面：关于 ==================== -->
+        <ScrollViewer x:Name="PageAbout" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <Border Style="{DynamicResource Panel}" Padding="26">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource GradAmber}" VerticalAlignment="Top">
+                  <TextBlock Text="OK" FontFamily="{DynamicResource FM}" FontWeight="Bold" FontSize="19"
+                             Foreground="{DynamicResource OnAmber}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="16,2,0,0">
+                  <TextBlock Text="OkamiBox 部署器" Style="{DynamicResource Txt.H1}"/>
+                  <TextBlock x:Name="AboutVer" Text="版本 —" Style="{DynamicResource Txt.Muted}" Margin="0,6,0,0"/>
+                  <TextBlock Text="给 DJI Osmo Action 5 Pro 装 OkamiBox（阿神盒）：USB 一条线，预检 → 推送 → 校验 → 原子切换 → 自检，失败可回滚。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,8,0,0" MaxWidth="640" HorizontalAlignment="Left"/>
+                </StackPanel>
+                <Border Grid.Column="2" Style="{DynamicResource Chip}" VerticalAlignment="Top">
+                  <TextBlock x:Name="AboutChannel" Text="dev" FontSize="11.5" Foreground="{DynamicResource Warn}"/>
+                </Border>
+              </Grid>
+            </Border>
+
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border Grid.Column="0" Style="{DynamicResource PanelFlat}" Margin="0,0,7,0">
+                <StackPanel>
+                  <TextBlock Text="构建" Style="{DynamicResource Txt.Dim}"/>
+                  <TextBlock x:Name="AboutBuild" Text="—" Style="{DynamicResource Txt.Mono}" Margin="0,6,0,0"/>
+                  <TextBlock Text="清单" Style="{DynamicResource Txt.Dim}" Margin="0,14,0,0"/>
+                  <TextBlock x:Name="AboutManifest" Text="—" Style="{DynamicResource Txt.Mono}" FontSize="11" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="仓库" Style="{DynamicResource Txt.Dim}" Margin="0,14,0,0"/>
+                  <TextBlock x:Name="AboutRepo" Text="—" Style="{DynamicResource Txt.Mono}" FontSize="11" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Style="{DynamicResource PanelFlat}" Margin="7,0,0,0">
+                <StackPanel>
+                  <TextBlock Text="设计边界" Style="{DynamicResource Txt.H3}"/>
+                  <TextBlock Text="• GUI 只是壳：所有业务在 tools/install.ps1，单一清单源 deploy/manifest.json。&#10;• 不做 .msi / 不做设备端自更新 / 不写死绝对路径。&#10;• 只解析结构化进度，不猜日志文本；不假成功。&#10;• 端上 UI 用 C11 + cairo + libwayland（BRIEF §2），与部署器无关。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,10,0,0" LineHeight="20"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <Border Style="{DynamicResource Panel}" Padding="22" Margin="0,14,0,0">
+              <StackPanel>
+                <TextBlock Text="用到的外部工具" Style="{DynamicResource Txt.H3}"/>
+                <TextBlock Text="Microsoft Windows 自带的 .NET Framework / PowerShell 5.1 / WPF —— 零安装；adb 由 Android SDK Platform-Tools 提供（随绿色包分发时附 NOTICE）。"
+                           Style="{DynamicResource Txt.Muted}" Margin="0,8,0,0"/>
+                <TextBlock x:Name="AboutCredit" Text="UI 参考：BBUI DjiDeployer 的画面结构；相机 Web 管理能力参考：DJIAc5PDashBox（鱼Salmon）。"
+                           Style="{DynamicResource Txt.Dim}" Margin="0,10,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{DynamicResource PanelFlat}" Padding="22" Margin="0,14,0,0">
+              <Grid>
+                <StackPanel>
+                  <TextBlock Text="交接文档" Style="{DynamicResource Txt.H3}"/>
+                  <TextBlock Text="docs\10-部署器交接.md &#183; docs\14-部署器发行交接.md &#183; deploy\README.md"
+                             Style="{DynamicResource Txt.Mono}" FontSize="11.5" Margin="0,8,0,0"/>
+                  <TextBlock Text="改这一层之前先读这三份；行为契约以 deploy\manifest.json 与 CONTRACTS §9 为准，不以日志文本为准。"
+                             Style="{DynamicResource Txt.Muted}" Margin="0,8,0,0" MaxWidth="640" HorizontalAlignment="Left" TextWrapping="Wrap"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <Button x:Name="BtnOpenDocs" Style="{DynamicResource BtnGhost}" Content="打开 docs" Height="34"/>
+                  <Button x:Name="BtnOpenDeployDir" Style="{DynamicResource BtnGhost}" Content="打开 deploy" Height="34" Margin="8,0,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>

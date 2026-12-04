@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "manifestRevision": 1,
+  "comment": "selftest 专用清单：结构必须与 deploy/manifest.json 完全一致（同一份 schema），只把 src 指向 fixtures。用于在无真机、无 zig 的 PC 上验证安装器/回滚/幂等的失败传播。",
+
+  "product": {
+    "id": "okamibox",
+    "name": "OkamiBox",
+    "displayName": "阿神盒",
+    "author": "阿神Okami",
+    "channel": "selftest",
+    "productVersion": "0.1.0-selftest"
+  },
+
+  "build": {
+    "target": "aarch64-linux-gnu.2.35",
+    "buildIdSource": "deploy/selftest/fixtures/build/BUILD_ID",
+    "artifactDir": "deploy/selftest/fixtures/build"
+  },
+
+  "device": {
+    "models": ["AC204"],
+    "modelProps": ["ro.product.model", "ro.product.device"],
+    "abi": "aarch64",
+    "minFreeBytes": 4194304,
+    "requiredTools": ["sh", "md5sum", "stat", "chmod", "ln", "readlink", "df"],
+    "optionalTools": ["systemctl"]
+  },
+
+  "paths": {
+    "root": "/blackbox/okamibox",
+    "versionsDir": "<root>/versions",
+    "currentLink": "<root>/current",
+    "incomingRoot": "<root>/upgrade",
+    "stateDir": "<root>/state",
+    "seqFile": "<root>/state/seq",
+    "lastGoodSeqFile": "<root>/state/last_good_seq",
+    "versionFile": "<root>/VERSION",
+    "backupDir": "<root>/backup",
+    "logDir": "<root>/log",
+    "deployLog": "<root>/log/deploy.log",
+    "runDir": "<root>/run",
+    "installManifestOnDevice": "<root>/deploy/install-manifest.sh",
+    "mirrorCandidates": ["/mnt/media_rw/sd/home"],
+    "mirrorSubdir": "okamibox"
+  },
+
+  "safety": {
+    "denyAbsPrefixes": ["/blackbox/upgrade", "/blackbox/state", "/blackbox/svc", "/blackbox/opt", "/usr", "/boot", "/dev", "/proc", "/sys", "/tmp"],
+    "forbidRootWrite": true
+  },
+
+  "services": {
+    "main": {
+      "unit": "okamibox.service",
+      "stopBeforeSwitch": true,
+      "startAfterSwitch": true,
+      "probeArgv": ["systemctl", "is-active", "--quiet", "okamibox.service"],
+      "probeTimeoutSec": 10
+    }
+  },
+
+  "selfCheck": {
+    "argv": ["--self-check"],
+    "fallbackArgv": [["--version"]],
+    "timeoutSec": 20
+  },
+
+  "idempotency": {
+    "backupNaming": "<prevSeq>",
+    "cronAllowed": false
+  },
+
+  "files": [
+    {
+      "id": "bin.okamibox",
+      "src": "deploy/selftest/fixtures/build/okamibox",
+      "dst": "bin/okamibox",
+      "base": "root",
+      "mode": "0755",
+      "kind": "sh",
+      "mirror": false,
+      "required": true,
+      "overwrite": true,
+      "owner": "selftest"
+    },
+    {
+      "id": "svc.unit.main",
+      "src": "deploy/selftest/fixtures/okamibox.service",
+      "dst": "/etc/systemd/system/okamibox.service",
+      "base": "abs",
+      "mode": "0644",
+      "kind": "systemd",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "postActions": ["systemd-daemon-reload", "systemd-enable:okamibox.service"],
+      "owner": "selftest"
+    },
+    {
+      "id": "cfg.default",
+      "src": "deploy/selftest/fixtures/okamibox.conf.default",
+      "dst": "/etc/okamibox/okamibox.conf",
+      "base": "abs",
+      "mode": "0644",
+      "kind": "config",
+      "mirror": true,
+      "required": false,
+      "overwrite": false,
+      "owner": "selftest"
+    },
+    {
+      "id": "dev.lib",
+      "src": "deploy/device/lib.sh",
+      "dst": "deploy/lib.sh",
+      "base": "root",
+      "mode": "0644",
+      "kind": "sh",
+      "mirror": false,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "dev.apply",
+      "src": "deploy/device/deploy-apply.sh",
+      "dst": "deploy/deploy-apply.sh",
+      "base": "root",
+      "mode": "0755",
+      "kind": "sh",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "dev.rollback",
+      "src": "deploy/device/deploy-rollback.sh",
+      "dst": "deploy/deploy-rollback.sh",
+      "base": "root",
+      "mode": "0755",
+      "kind": "sh",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "dev.uninstall",
+      "src": "deploy/device/deploy-uninstall.sh",
+      "dst": "deploy/deploy-uninstall.sh",
+      "base": "root",
+      "mode": "0755",
+      "kind": "sh",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    },
+    {
+      "id": "dev.manifest",
+      "src": "deploy/selftest/.gen/install-manifest.g.sh",
+      "dst": "deploy/install-manifest.sh",
+      "base": "root",
+      "mode": "0644",
+      "kind": "sh",
+      "mirror": true,
+      "required": true,
+      "overwrite": true,
+      "owner": "svcdeploy"
+    }
+  ]
+}

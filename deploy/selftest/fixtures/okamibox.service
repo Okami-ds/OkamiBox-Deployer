@@ -1,0 +1,13 @@
+# 测试替身 unit（仅 selftest 用，不进安装包）
+[Unit]
+Description=OkamiBox (stub unit for selftest)
+After=weston.service
+
+[Service]
+Type=notify
+ExecStart=/blackbox/okamibox/current/bin/okamibox
+WatchdogSec=6
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

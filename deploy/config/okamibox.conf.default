@@ -1,0 +1,88 @@
+# OkamiBox 默认配置（部署器提供）
+#
+# ── 设计原则（BRIEF §6.1「单一真相源」）────────────────────────────────────
+#   所有默认值**只在** `src/core/config.c` 的 `k_schema[]` 里定义一份。
+#   本文件只写「必须显式覆盖」的键；其余键以**注释态**列出，目的是让运维一眼
+#   看到有哪些可调项，但**不写死数值**。
+#
+#   为什么不能再写一份默认值：
+#     这里曾经是 `k_schema[]` 的第二份拷贝。2026-11-30 就踩到了 ——
+#     代码里 `svc.stop_camera` 改成 0（当时误以为停 dji_camera3 会连带重启
+#     remoteproc 导致 USB 掉线），而本文件还写着 1；装到 /etc 后**覆盖**了
+#     代码默认值，真机上相机没停 → 界面被 DJI 预览压住、一个像素都看不见。
+#     当晚实测又推翻了那条结论（停相机不断 USB，详见 src/core/config.c 注释）。
+#     每改一个默认值都要同步两处，迟早漂移。
+#
+#   装到哪里：/etc/okamibox/okamibox.conf（docs/11 §C1 的 OK_PATH_CONFIG_PRIMARY）。
+#   安装器 overwrite=false：用户改过的配置在重装后仍保留。
+#
+#   关系约束（要改必须一起改，否则 ok_config_validate 会报）：
+#     thermal.exit_c > thermal.warn_c
+#     quick.idle_warn_ms < quick.idle_ms
+#     display.frame_ms_active <= display.frame_ms_idle
+#     watchdog.deadline_ms == systemd 的 WatchdogSec（6s）
+#
+#   完整键表与默认值：docs/11-CONTRACTS.md §C7。
+#   代码里的唯一来源：src/core/config.c 的 k_schema[]。
+
+schema = 1
+
+# ── 显示模式 ────────────────────────────────────────────────────────────────
+# mode.default = auto                 # auto/quick/deep/remote
+# mode.allow_degrade = 1              # 快挂抢层失败时是否自动降级常驻
+# quick.enter_timeout_ms = 3000       # 快挂抢层+抓触摸的总预算
+# quick.idle_ms = 300000              # 快挂空闲自动退出；0=禁用
+# quick.idle_warn_ms = 60000          # 退出前多久提示
+# deep.idle_ms = 1800000              # 常驻空闲退出；0=不自动退出
+# remote.idle_ms = 0                  # 侧挂服务空闲停止；0=不自动停
+
+# ── 保护阈值 ────────────────────────────────────────────────────────────────
+# battery.low_pct = 20                # 低于该电量强制退出（BRIEF §4）
+# 温度阈值**不在 UI 配置里**：主控是 okamid 的 <root>/svc/config.json（9 个 thermal.*，
+# 见 docs/11 §C7.1 与 BRIEF §3.2）。UI 只有编译期兜底 OK_UI_THERMAL_FALLBACK_C = 95。
+
+# ── 显示 ────────────────────────────────────────────────────────────────────
+# display.brightness_quick_pct = 50   # 快挂态限亮（散热；建议 ≤50%）
+# display.brightness_restore_pct = 0  # 退出时恢复的亮度；0=恢复进入前原值
+# display.sub = auto                  # auto/on/off
+# display.frame_ms_idle = 33          # 空闲帧间隔（30fps）
+# display.frame_ms_active = 16        # 交互中帧间隔（60fps）
+# screen.boot = 0                     # 启动屏 id（8 屏，见 docs/20-DESIGN.md）
+
+# ── 日志与可观测 ────────────────────────────────────────────────────────────
+# log.level = 2                       # 0=TRACE 1=DEBUG 2=INFO 3=WARN 4=ERROR 5=FATAL
+# log.json = 0                        # JSONL（诊断包用）；CLI --log-json 可覆盖
+# log.rate_ms = 1000                  # 同一事件码的抑制窗口
+# status.write_ms = 1000              # 状态文件刷新周期
+# telemetry.interval_ms = 1000        # 电量/温度采样周期
+
+# ── 常驻档停哪些原厂服务 ────────────────────────────────────────────────────
+# svc.stop_gui = 1
+# svc.stop_sub_gui = 1
+# svc.stop_camera = 1                 # ⚠ 默认必须为 1：相机预览直接占着硬件显示层
+#                                     #   （overlay plane），不走 weston 合成。只要它还在跑，
+#                                     #   我们的 surface 永远被压在下面 —— 真机表现就是
+#                                     #   "界面闪两下就被 DJI 顶掉"，draw/commit 全正常却看不见。
+#                                     #   2026-11-30 晚实测：停它**不会**断 USB（旧的 R9 结论作废）。
+#                                     #   配套：stop 后必须 mask --runtime，否则看门狗约 28 s
+#                                     #   把相机拉回来（src/platform/svc.c 已实现）。
+#                                     #   代价：常驻档不录像 —— 这正是"接管"的定义。
+
+# ── 看门狗 ──────────────────────────────────────────────────────────────────
+# watchdog.beat_ms = 1000             # 心跳写盘周期
+# watchdog.deadline_ms = 6000         # 必须等于 systemd 的 WatchdogSec
+
+# ── 其它 ────────────────────────────────────────────────────────────────────
+# diag.keep_files = 5                 # 诊断包保留份数
+
+# ── 触摸设备名（**唯一需要显式覆盖的键**）──────────────────────────────────
+# 为什么只有这两个要写：
+#   platform 的候选列表（input.c 的 k_main_touch_names / k_sub_touch_names）已经
+#   覆盖了本机的实测名，正常情况下留空即可自动匹配。但固件升级后名字可能变，
+#   现场救急时在这两个键上写死最快，所以显式留着（值 = 本机实测名）。
+#   若留空：按 name + EVIOCGABS 范围自动匹配（匹配不到会明确报错，不猜）。
+touch.main_name = cyttsp5_mt
+touch.sub_name = sec_touchscreen_front
+
+# ── okamid unix socket ──────────────────────────────────────────────────────
+# helper.socket =                     # 空 = 用 core/paths 的默认值

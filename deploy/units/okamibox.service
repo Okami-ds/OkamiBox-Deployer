@@ -1,0 +1,65 @@
+[Unit]
+# OkamiBox 主 UI（阿神盒）
+# 规格来源：docs/10-ARCH.md §8.1 / docs/11-CONTRACTS.md C5-C8
+# 本文件由部署器维护（deploy/units/），因为"怎么被 systemd 拉起"属于部署契约；
+# svc 层只负责起来之后的编排（okamid）。
+Description=OkamiBox UI (阿神盒)
+Documentation=file:///blackbox/okamibox/VERSION
+ConditionPathExists=/blackbox/okamibox/current/bin/okamibox
+# weston（DJI 定制合成器）必须已就绪。init_display.service 是 Type=exited，
+# 脚本一退出就算 active，所以 After= 只能保证"脚本跑过"，不能保证 weston 已 listen。
+# 真正的等待放在 ExecStartPre 里轮询 wayland socket。
+After=local-fs.target init_display.service
+Wants=init_display.service
+
+[Service]
+# 原先是 Type=notify + WatchdogSec=6，但本二进制没有实现 sd_notify(READY=1)/
+# WATCHDOG=1，systemd 会一直等通知，直到 TimeoutStartUSec(90s) 才判启动失败，
+# 然后按 Restart=on-failure 重试 10 次进入 StartLimit —— 表现出来就是"开机后
+# 进度卡在 DJI 界面、我们的 UI 一次都没出来过"。改成 simple 才是真实语义：
+# 进程 fork 出来就算启动成功，活着与否由 Restart + okhelp 兜底判断。
+Type=simple
+# ★ 2026-12-01 真机：这里原来**一个 Environment 都没有**，于是 systemd 拉起的
+#   实例拿不到 wayland 会话（WL_CONNECT_FAIL -> preflight 失败 -> phase=failed ->
+#   从不停 gui/sub_gui/dji_camera3 -> 屏幕一直是 DJI 的），而手动 adb shell 里
+#   export 过变量再跑就一切正常 —— 差异全在这里。
+#   取值来源：`systemctl show gui -p Environment`（DJI 自己给 GUI 的那一份）。
+#   刻意不抄 LD_PRELOAD=libqcom_adapter.so：那是 DJI GUI 的私有 hook，
+#   我们只画 wl_shm，不需要它介入。
+Environment=WAYLAND_DISPLAY=wayland-1
+Environment=XDG_RUNTIME_DIR=/run/user/root
+Environment=DISPLAY_DEVICE=rear-display
+# ★ 2026-12-01：中文字体。设备上 /usr/share/fonts 只有 Liberation（纯拉丁），
+#   /blackbox 下没有任何字体，所以 kit 一直 FONT_MISSING、中文全画方块。
+#   走 fontconfig 目录路线：部署器把字体装进 <root>/fonts/（manifest 的 font.* 四条），
+#   这里用 FONTCONFIG_FILE 把该目录加进搜索路径，kit 的家族链匹配 "Noto Sans SC"
+#   （src/kit/font.c 的 s_family_candidates 里已有这一项）。
+#   为什么不用 FreeType 直载：cairo-ft.h 会 include <fontconfig/fontconfig.h>，
+#   而 fetch-sysroot 拿到的 libfontconfig1-dev 里没有 usr/include，编不过。
+Environment=FONTCONFIG_FILE=/blackbox/okamibox/current/fonts/fonts.conf
+ExecStartPre=/bin/sh -c 'i=0; while [ ! -e /run/user/root/wayland-1 ] && [ $i -lt 40 ]; do sleep 0.5; i=$((i+1)); done; exit 0'
+ExecStart=/blackbox/okamibox/current/bin/okamibox --mode deep
+Restart=on-failure
+RestartSec=3
+StartLimitIntervalSec=600
+StartLimitBurst=10
+# UI 没有子进程；只杀自己，别牵连同 cgroup 里的其他东西
+KillMode=process
+TimeoutStopSec=15
+# 退出必须能做完"放触摸 / 恢复亮度 / 起回服务"（docs/12 §7），给足 15s
+KillSignal=SIGTERM
+# ★★ 2026-12-03 真机事故（用户报"相机卡住了"）：
+#   deep 档会 `systemctl stop + mask --runtime` 掉 gui/sub_gui/dji_camera3，
+#   如果进程被 SIGKILL（超时、崩溃、或用户 pkill），清理没跑完 → 三个单元留在
+#   masked/stopped → **相机界面直接没了（黑屏/点不动）**，只能 adb 救。
+#   ExecStopPost 是 systemd 的兜底：无论怎么退出都会执行，且不依赖我们进程。
+#   这里无条件 unmask + 按依赖顺序 start（幂等；正常退出时这几条等于空操作）。
+ExecStopPost=/bin/sh -c 'systemctl unmask gui sub_gui dji_camera3 >/dev/null 2>&1; systemctl daemon-reload >/dev/null 2>&1; systemctl start dji_camera3 >/dev/null 2>&1; sleep 0.5; systemctl start sub_gui >/dev/null 2>&1; sleep 0.5; systemctl start gui >/dev/null 2>&1; exit 0'
+# 日志由 core 自己写 <root>/log/okamibox.log（滚动 5 份），不灌 journald
+StandardOutput=null
+StandardError=null
+# 不要加 MemoryMax：设备内存紧张时由 core 的 autotune 做软保护，
+# cgroup 硬限会把 cairo 分配直接打死（表现为闪退，比 OOM 更难查）。
+
+[Install]
+WantedBy=multi-user.target

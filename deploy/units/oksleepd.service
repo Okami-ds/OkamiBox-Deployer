@@ -1,0 +1,23 @@
+[Unit]
+# OkamiBox 息屏守护（防烧屏）
+# 规格来源：captain 2026-11-30 真机结论（okblack/oksleepd 路线）
+Description=OkamiBox 息屏守护（防烧屏）
+Documentation=file:///blackbox/okamibox/VERSION
+ConditionPathExists=/blackbox/okamibox/current/bin/oksleepd
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/blackbox/okamibox/current/bin/oksleepd --idle-sec 30
+# 只杀自己；不要牵连同 cgroup 里的东西
+KillMode=process
+TimeoutStopSec=10
+# 日志由程序自己写（<root>/log/），不灌 journald
+StandardOutput=null
+StandardError=null
+# 刻意**不用** Restart=always：息屏守护崩了反复拉起会掩盖问题，
+# 留现场（日志 + 退出码）比"看起来一直活着"更重要。要恢复用 systemctl start。
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

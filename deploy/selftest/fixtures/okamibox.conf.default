@@ -1,0 +1,4 @@
+# 测试替身配置（仅 selftest 用；真实默认配置由 architect/svc 提供）
+schema = 1
+mode_default = 0
+log_level = 2

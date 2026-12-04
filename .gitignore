@@ -1,0 +1,5 @@
+# 构建产物/日志/临时文件
+*.log
+deploy/**/out/
+**/*.tmp
+**/Thumbs.db
