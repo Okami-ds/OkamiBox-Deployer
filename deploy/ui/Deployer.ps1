@@ -133,6 +133,23 @@ try {
     $mainSm.Close()
 }
 
+# 窗口图标（标题栏 + 任务栏）：与 exe 的 /win32icon 共用同一个 ico
+# 为什么还要单独设：exe 的图标只影响资源管理器显示；WPF 窗口的标题栏/任务栏
+# 用的是 Window.Icon，不设就还是默认白框。
+$appIco = Join-Path $script:DeployDir 'launcher\app.ico'
+if (Test-Path -LiteralPath $appIco) {
+    try {
+        $dec = New-Object System.Windows.Media.Imaging.IconBitmapDecoder(
+            [Uri]::new($appIco),
+            [System.Windows.Media.Imaging.BitmapCreateOptions]::PreservePixelFormat,
+            [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+        if ($dec.Frames.Count -gt 0) { $script:Win.Icon = $dec.Frames[0] }
+    } catch {
+        # 图标缺失不该影响部署器启动：记一行日志继续
+        Write-Host ('[warn] 窗口图标载入失败：' + $_.Exception.Message) -ForegroundColor Yellow
+    }
+}
+
 # ---------------------------------------------------------------- element refs
 $names = @(
     'NavPanel','NavDevice','NavDeploy','NavManage','NavAndroid','NavWoa','NavTools','NavLog','NavAbout',

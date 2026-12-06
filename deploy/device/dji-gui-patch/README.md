@@ -1,4 +1,4 @@
-# DJI GUI 补丁：在设置里加「启动 OkamiBox」
+# DJI GUI 补丁：在设置里加「启动 OKBOX」
 
 ## 做了什么
 
@@ -9,7 +9,7 @@
 systemctl start okamibox
 ```
 
-这样不用 adb、不用电脑，在相机界面上点一下就进 OkamiBox。
+这样不用 adb、不用电脑，在相机界面上点一下就进 OKBOX。
 
 ## 为什么能这么改
 
@@ -53,7 +53,7 @@ onPressReboot   → 0x451220("reboot")
 onPressClearLog → 0x451220("rm -rf /blackbox/;reboot")
 ```
 
-所以「启动 OkamiBox」= `0x451220("systemctl start okamibox")`，只需要替换
+所以「启动 OKBOX」= `0x451220("systemctl start okamibox")`，只需要替换
 `onPressRegulatory` 的函数体。
 
 ## 补丁内容（两处，共 82 字节）
@@ -142,8 +142,8 @@ adb shell 'cp /blackbox/okamibox/backup/dji_gui_on_disp0.orig /usr/bin/.r \
 这是 DJI 自己的字形/位图压缩编码，不是 UTF-8 也不是 UTF-16。要改字得逆向整套
 资源编解码器，是另一个量级的工程。
 
-**所以现状是：设置里那项还显示「认证信息」，点下去启动 OkamiBox。**
+**所以现状是：设置里那项还显示「认证信息」，点下去启动 OKBOX。**
 
 如果哪天要正经做，两条路：
 - 逆向资源格式（可能几天到几周，取决于编码复杂度）
-- 或者不做文案，改成在 OkamiBox 启动后提示「从 设置→认证信息 可以再进来」
+- 或者不做文案，改成在 OKBOX 启动后提示「从 设置→认证信息 可以再进来」

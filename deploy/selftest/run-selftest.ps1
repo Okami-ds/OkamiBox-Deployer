@@ -135,7 +135,7 @@ function Write-CaseCheck {
 
 Write-Host ''
 Write-Host '============================================================' -ForegroundColor Cyan
-Write-Host ' OkamiBox 部署器自测（SIM + 假 adb）' -ForegroundColor Cyan
+Write-Host ' OKBOX 部署器自测（SIM + 假 adb）' -ForegroundColor Cyan
 Write-Host '============================================================' -ForegroundColor Cyan
 Write-Host ("  仓库: {0}" -f $repo)
 Write-Host ("  工作目录: {0}" -f $work)

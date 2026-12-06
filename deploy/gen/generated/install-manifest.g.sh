@@ -6,10 +6,10 @@
 # ============================================================================
 set -eu
 OK_GEN_SCHEMA=1
-OK_GEN_MANIFEST_SHA256='3bb8dc3eb7bb6faac79f96696b98ad7c5fa29922d276f0ef78aa3c1623a400bf'
+OK_GEN_MANIFEST_SHA256='6042b3015e55b8804d9899783b2b86f321b1b6733f209e57b0729e14b848ccf4'
 OK_GEN_MANIFEST_REVISION=5
 OK_GEN_PRODUCT_ID='okamibox'
-OK_GEN_PRODUCT_NAME='OkamiBox'
+OK_GEN_PRODUCT_NAME='OKBOX'
 OK_GEN_CHANNEL='dev'
 OK_GEN_BUILD_ID_SOURCE='build/BUILD_ID'
 OK_GEN_PRIMARY_BINARY='build/okamibox'
@@ -26,8 +26,9 @@ OK_GEN_LOG_DIR='/blackbox/okamibox/log'
 OK_GEN_DEPLOY_LOG='/blackbox/okamibox/log/deploy.log'
 OK_GEN_RUN_DIR='/blackbox/okamibox/run'
 OK_GEN_INSTALL_MANIFEST_ON_DEVICE='/blackbox/okamibox/deploy/install-manifest.sh'
+OK_GEN_MIRROR_POLICY='只写内部存储（emulated）；内存卡 /mnt/media_rw/sd 永不写入 —— 2026-12-05 用户的内存在卡曾被误格式化过，视频丢失，这条是硬规则（见 docs/39）'
 OK_GEN_MIRROR_SUBDIR='okamibox'
-OK_GEN_MIRROR_CANDIDATES='/mnt/media_rw/sd/home /mnt/media_rw/emulated/home'
+OK_GEN_MIRROR_CANDIDATES='/mnt/media_rw/emulated/home'
 OK_GEN_DEVICE_MODELS='AC204'
 OK_GEN_MIN_FREE_BYTES=16777216
 OK_GEN_WAYLAND_ENV='XDG_RUNTIME_DIR=/run/user/root WAYLAND_DISPLAY=wayland-1'

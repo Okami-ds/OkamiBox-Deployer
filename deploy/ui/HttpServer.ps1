@@ -1,4 +1,4 @@
-# OkamiBox Deployer - local camera file manager
+﻿# OKBOX Deployer - local camera file manager
 # Serves a small HTTP UI on 127.0.0.1 and proxies file operations to the camera over adb.
 # Runs as a background job (own process). ASCII only on purpose.
 

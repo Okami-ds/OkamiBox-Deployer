@@ -5,8 +5,8 @@
 
   "product": {
     "id": "okamibox",
-    "name": "OkamiBox",
-    "displayName": "阿神盒",
+    "name": "OKBOX",
+    "displayName": "神舆",
     "author": "阿神Okami",
     "channel": "selftest",
     "productVersion": "0.1.0-selftest"

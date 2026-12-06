@@ -194,7 +194,7 @@ function New-OkGeneratedSh {
     [void]$sb.AppendLine('OK_GEN_MANIFEST_SHA256=' + (ConvertTo-ShLiteral $Sha))
     [void]$sb.AppendLine('OK_GEN_MANIFEST_REVISION=' + [string](Get-OkProp $j 'manifestRevision' 0))
     [void]$sb.AppendLine('OK_GEN_PRODUCT_ID=' + (ConvertTo-ShLiteral ([string](Get-OkProp $product 'id' 'okamibox'))))
-    [void]$sb.AppendLine('OK_GEN_PRODUCT_NAME=' + (ConvertTo-ShLiteral ([string](Get-OkProp $product 'name' 'OkamiBox'))))
+    [void]$sb.AppendLine('OK_GEN_PRODUCT_NAME=' + (ConvertTo-ShLiteral ([string](Get-OkProp $product 'name' 'OKBOX'))))
     [void]$sb.AppendLine('OK_GEN_CHANNEL=' + (ConvertTo-ShLiteral ([string](Get-OkProp $product 'channel' 'dev'))))
     [void]$sb.AppendLine('OK_GEN_BUILD_ID_SOURCE=' + (ConvertTo-ShLiteral ([string](Get-OkProp $build 'buildIdSource' 'build/BUILD_ID'))))
     [void]$sb.AppendLine('OK_GEN_PRIMARY_BINARY=' + (ConvertTo-ShLiteral ([string](Get-OkProp $primaryEntry 'src' 'build/okamibox'))))

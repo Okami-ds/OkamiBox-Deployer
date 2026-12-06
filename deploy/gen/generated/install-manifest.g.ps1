@@ -4,17 +4,17 @@
 # 改文件列表/目标路径/权限：只改 manifest.json，然后重新生成：
 #     powershell -NoProfile -ExecutionPolicy Bypass -File deploy\gen\generate.ps1
 # ============================================================================
-# manifest-sha256: 3bb8dc3eb7bb6faac79f96696b98ad7c5fa29922d276f0ef78aa3c1623a400bf
+# manifest-sha256: 6042b3015e55b8804d9899783b2b86f321b1b6733f209e57b0729e14b848ccf4
 # manifest-revision: 5
 $OkGenerated = @{
     Schema = 1
-    ManifestSha256 = '3bb8dc3eb7bb6faac79f96696b98ad7c5fa29922d276f0ef78aa3c1623a400bf'
+    ManifestSha256 = '6042b3015e55b8804d9899783b2b86f321b1b6733f209e57b0729e14b848ccf4'
     ManifestRevision = 5
     GeneratedBy = 'deploy/gen/generate.ps1'
     Product = @{
         Id = 'okamibox'
-        Name = 'OkamiBox'
-        DisplayName = '阿神盒'
+        Name = 'OKBOX'
+        DisplayName = '神舆'
         Author = '阿神Okami'
         Channel = 'dev'
         ProductVersion = '0.1.0'
@@ -47,7 +47,8 @@ $OkGenerated = @{
         DeployLog = '/blackbox/okamibox/log/deploy.log'
         RunDir = '/blackbox/okamibox/run'
         InstallManifestOnDevice = '/blackbox/okamibox/deploy/install-manifest.sh'
-        MirrorCandidates = @('/mnt/media_rw/sd/home', '/mnt/media_rw/emulated/home')
+        MirrorPolicy = '只写内部存储（emulated）；内存卡 /mnt/media_rw/sd 永不写入 —— 2026-12-05 用户的内存在卡曾被误格式化过，视频丢失，这条是硬规则（见 docs/39）'
+        MirrorCandidates = @('/mnt/media_rw/emulated/home')
         MirrorSubdir = 'okamibox'
     }
     Services = @{

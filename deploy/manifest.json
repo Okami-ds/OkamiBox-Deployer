@@ -4,8 +4,8 @@
   "comment": "唯一清单源。改这里的路径/文件/权限，然后跑 deploy/gen/generate.ps1（tools\\build.ps1 也会调用）。禁止在 install.ps1 / deploy-apply.sh 里再手写同一份文件列表；deploy/gen/generated/* 是生成物。",
   "product": {
     "id": "okamibox",
-    "name": "OkamiBox",
-    "displayName": "阿神盒",
+    "name": "OKBOX",
+    "displayName": "神舆",
     "author": "阿神Okami",
     "channel": "dev",
     "productVersion": "0.1.0"
@@ -60,9 +60,9 @@
     "runDir": "<root>/run",
     "installManifestOnDevice": "<root>/deploy/install-manifest.sh",
     "mirrorCandidates": [
-      "/mnt/media_rw/sd/home",
       "/mnt/media_rw/emulated/home"
     ],
+    "mirrorPolicy": "只写内部存储（emulated）；内存卡 /mnt/media_rw/sd 永不写入 —— 2026-12-05 用户的内存在卡曾被误格式化过，视频丢失，这条是硬规则（见 docs/39）",
     "mirrorSubdir": "okamibox"
   },
   "safety": {

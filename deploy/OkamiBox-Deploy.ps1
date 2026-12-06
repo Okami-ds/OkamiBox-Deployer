@@ -1,5 +1,5 @@
 ﻿# ============================================================================
-# deploy/OkamiBox-Deploy.ps1 —— 极简部署 GUI（P1，PowerShell + WinForms）
+# deploy/OKBOX-Deploy.ps1 —— 极简部署 GUI（P1，PowerShell + WinForms）
 #
 # 为什么是 WinForms：目标机器是 Windows 7/10/11 自带 PowerShell 5.1，
 # 不引入 .NET 8 / WinUI3 / 任何安装器（BRIEF §0 的成本约束）。
@@ -7,7 +7,7 @@
 # 四态：预检 -> 安装 -> 进度 -> 完成（失败时显示原因并给「回滚」按钮）。
 # 真正的逻辑全部在 tools\install.ps1 / tools\rollback.ps1（GUI 只是壳，避免第二份实现）。
 #
-# 用法：powershell -NoProfile -ExecutionPolicy Bypass -File deploy\OkamiBox-Deploy.ps1
+# 用法：powershell -NoProfile -ExecutionPolicy Bypass -File deploy\OKBOX-Deploy.ps1
 # ============================================================================
 [CmdletBinding()]
 param(
@@ -28,7 +28,7 @@ $script:Phase = 'preflight'
 $script:Proc = $null
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'OkamiBox 安装器（阿神盒）'
+$form.Text = 'OKBOX 安装器（神舆）'
 $form.Size = New-Object System.Drawing.Size(760, 560)
 $form.StartPosition = 'CenterScreen'
 $form.BackColor = [System.Drawing.Color]::FromArgb(24, 24, 28)
@@ -36,7 +36,7 @@ $form.ForeColor = [System.Drawing.Color]::FromArgb(232, 232, 238)
 $form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
 
 $title = New-Object System.Windows.Forms.Label
-$title.Text = 'OkamiBox · 阿神盒'
+$title.Text = 'OKBOX · 神舆'
 $title.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 16, [System.Drawing.FontStyle]::Bold)
 $title.Location = New-Object System.Drawing.Point(16, 12)
 $title.Size = New-Object System.Drawing.Size(400, 34)
@@ -225,7 +225,7 @@ $btnRollback.Add_Click({
 $btnClose.Add_Click({ $form.Close() })
 
 $form.Add_Shown({
-        Add-Log 'OkamiBox 安装器（P1 骨架）'
+        Add-Log 'OKBOX 安装器（P1 骨架）'
         Add-Log ('仓库: ' + $repo)
         if ($Sim) { Add-Log '注意：SIM 模式（假 adb + 本地设备根），结果不代表真机。' }
         Add-Log '点「只预检」先看环境是否就绪。'

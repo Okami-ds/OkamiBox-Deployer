@@ -1,4 +1,4 @@
-﻿# 部署器（deploy/）说明与真机验证清单
+# 部署器（deploy/）说明与真机验证清单
 
 > 归属：svcdeploy（部署与发布）。代码真相源：`deploy/manifest.json`。
 > 文档真相源是 `docs/40-DEPLOY.md`（architect）；本文件是**执行手册**，与 docs 冲突时以 docs 为准并请提 issue 给 architect。
@@ -14,10 +14,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\install.ps1 -DryRun   
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\install.ps1           # 安装
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\rollback.ps1          # 回滚到上一版
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\uninstall.ps1         # 卸载（-Purge 连备份一起删）
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1           # 打 dist\OkamiBox-<date>-<seq>.zip
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1           # 打 dist\OKBOX-<date>-<seq>.zip
 
 # 图形界面（WPF，零安装；详见 §10）
-deploy\OkamiBoxDeployer.cmd                                                # 双击即可
+deploy\OKBOXDeployer.cmd                                                # 双击即可
 powershell -NoProfile -STA -ExecutionPolicy Bypass -File deploy\ui\Deployer.ps1   # 或显式启动
 ```
 
@@ -184,7 +184,7 @@ powershell ... -File tools\rollback.ps1 -Seq 3     # 回到指定版本
 
 ## 8. 发布与大文件（BRIEF §8.1）
 
-- `tools\package.ps1` 产出 `dist\OkamiBox-<build_id>.zip` + `.sha256`（zip 自带 `README-安装.md`）。
+- `tools\package.ps1` 产出 `dist\OKBOX-<build_id>.zip` + `.sha256`（zip 自带 `README-安装.md`）。
 - **> 100 MB 的载荷不进 zip**：脚本只认 `$env:OKAMI_PAYLOAD_URL` / `-PayloadUrl`，写 `dist\payload.manifest.json`（name/size/sha256/url）。
 - 仓库与脚本里**不允许**出现网盘域名、账号、token、提取码。需要新链接时向 Captain 提「要哪个文件、多大、什么用途」，由负责人提供。
 - 载荷校验：安装端按 `payload.manifest.json` 的 `sha256` 校验后才使用（`-WithPayload` 预留接口）。
@@ -209,16 +209,25 @@ powershell ... -File tools\rollback.ps1 -Seq 3     # 回到指定版本
 
 | 方式 | 命令 |
 |---|---|
-| **双击（推荐）** | `dist\OkamiBoxDeployer.exe` — 6144 字节的原生启动器，无黑框 |
-| 双击（备用） | `deploy\OkamiBoxDeployer.cmd` |
+| **双击（推荐）** | `dist\OKBOXDeployer.exe` — 6144 字节的原生启动器，无黑框 |
+| 双击（备用） | `deploy\OKBOXDeployer.cmd` |
 | 命令行 | `powershell -NoProfile -STA -ExecutionPolicy Bypass -File deploy\ui\Deployer.ps1` |
 | 自检（CI） | `powershell -NoProfile -STA -ExecutionPolicy Bypass -File deploy\ui\Deployer.ps1 -SmokeTest 1800` |
 
 `OkamiBoxDeployer.exe` 由 `deploy\launcher\DeployerLauncher.cs` 用系统自带的 `csc.exe` 编译（`/target:winexe`，只引用 `System.Windows.Forms`），**没有任何外部依赖**。它从自己所在目录向上最多三层查找 `ui\Deployer.ps1` 或 `deploy\ui\Deployer.ps1`，所以放 `dist\`、放仓库根、放 `deploy\` 里都能用。重建命令：
 
 ```powershell
-& "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:anycpu /optimize+ /r:System.Windows.Forms.dll /out:dist\OkamiBoxDeployer.exe deploy\launcher\DeployerLauncher.cs
+# 图标（7 个尺寸，源图 = deploy\ui\assets\action5pro.png）；改了源图才需要重跑
+powershell -ExecutionPolicy Bypass -File deploy\launcher\make-icon.ps1
+
+& "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:anycpu /optimize+ `
+  /win32icon:deploy\launcher\app.ico `
+  /r:System.Windows.Forms.dll /out:dist\OkamiBoxDeployer.exe deploy\launcher\DeployerLauncher.cs
 ```
+
+> 图标有两处，缺一不可：**exe 的 `/win32icon`**（资源管理器/任务栏）与 **WPF 的 `Window.Icon`**（标题栏）。
+> `Deployer.ps1` 启动时会自己从 `deploy\launcher\app.ico` 载入窗口图标，所以换图标只需重跑上面两条命令。
+
 
 **零安装**：宿主是 Windows 自带的 PowerShell 5.1 + WPF（`PresentationFramework`）+ .NET Framework 4.x，不编译界面、不下载、不装 .NET SDK。
 启动器用 `-WindowStyle Hidden`，所以**失败不会弹黑框**——启动期异常写 `%TEMP%\okamibox-deployer-crash.log` 并弹 MessageBox（退出码 9）。
@@ -226,9 +235,9 @@ powershell ... -File tools\rollback.ps1 -Seq 3     # 回到指定版本
 ### 10.2 文件与职责
 
 ```
-dist\OkamiBoxDeployer.exe    原生启动器（6144B，无黑框，向上查找 ui\Deployer.ps1）
+dist\OKBOXDeployer.exe    原生启动器（6144B，无黑框，向上查找 ui\Deployer.ps1）
 deploy\launcher\DeployerLauncher.cs  上面那个 exe 的 C# 源码（纯 ASCII）
-deploy\OkamiBoxDeployer.cmd   备用启动器（纯 ASCII，无 BOM）
+deploy\OKBOXDeployer.cmd   备用启动器（纯 ASCII，无 BOM）
 deploy\ui\Deployer.ps1        WPF 外壳：取控件、解析进度、调子进程、起管理台
 deploy\ui\main.xaml           8 页界面（设备/部署/管理台/安卓系统/WOA/维护/日志/关于）
 deploy\ui\theme.xaml          深色主题：110 个资源键（配色、字体、按钮、输入、进度条、日志框）
@@ -236,7 +245,7 @@ deploy\ui\theme-light.xaml    浅色主题：与 theme.xaml 同键同结构，�
 deploy\ui\strings.json        全部中文动态文案（UTF-8，键见下）
 deploy\ui\HttpServer.ps1      管理台后端（TcpListener 手写 HTTP，纯 PowerShell）
 deploy\ui\web\index.html      管理台前端（单页，浏览器打开，不依赖外网）
-deploy\OkamiBox-Deploy.ps1    ⚠ 旧 WinForms 版（P1 骨架），已被 ui\Deployer.ps1 取代，仅留作参考
+deploy\OKBOX-Deploy.ps1    ⚠ 旧 WinForms 版（P1 骨架），已被 ui\Deployer.ps1 取代，仅留作参考
 ```
 
 ### 10.3 三条硬约束（改之前必须知道）
@@ -263,7 +272,7 @@ deploy\OkamiBox-Deploy.ps1    ⚠ 旧 WinForms 版（P1 骨架），已被 ui\De
 ### 10.6 深色 / 浅色双主题
 
 - 两套主题是**两份完整的资源字典**（`theme.xaml` / `theme-light.xaml`），键名和结构完全一致，只有 `<Color x:Key="...">` 的值与两个渐变的 stop 不同。改配色只动这两处。
-- 切换方式：标题栏右侧的月亮 / 太阳**矢量图标**按钮（`IcoMoon` / `IcoSun` 两个 Viewbox 靠 Visibility 互斥）→ `Apply-Theme` 直接替换 `Window.Resources.MergedDictionaries[0]`。选择存在 `%LOCALAPPDATA%\OkamiBox\settings.json`，下次启动自动恢复。
+- 切换方式：标题栏右侧的月亮 / 太阳**矢量图标**按钮（`IcoMoon` / `IcoSun` 两个 Viewbox 靠 Visibility 互斥）→ `Apply-Theme` 直接替换 `Window.Resources.MergedDictionaries[0]`。选择存在 `%LOCALAPPDATA%\OKBOX\settings.json`，下次启动自动恢复。
 - 侧栏 8 个导航图标也是矢量：`main.xaml` 的 `Window.Resources` 里定义了 `Ico.Device / Deploy / Manage / Android / Woa / Tools / Log / About / Moon / Sun` 十个 24×24 坐标系的 `Geometry`，`NavItem` 模板用 `<Path Data="{TemplateBinding Tag}" Stroke="{TemplateBinding Foreground}"/>` 渲染，RadioButton 的 `Tag` 直接绑 Geometry。**不依赖任何图标字体**（早期用的 `Segoe UI Symbol` 字符已全部移除）。
 - **约束**：`main.xaml` 里对主题的引用必须写 `{DynamicResource ...}`（现在 219 处全是），否则换字典时不会刷新；`theme*.xaml` 内部互相引用用 `{StaticResource ...}`（同文件解析，字典整体替换时会重新解析）。
 - 语义色键不能只有"深色值"：hover、输入框内凹、滚动条、禁用态、深色危险条都单独给了键（`CardHover` / `InsetBg` / `ThumbBg` / `DisabledBg` …），浅色值见 `theme-light.xaml`。

@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# OkamiBox 设备侧部署公共库（POSIX sh：busybox ash / dash / bash 均可）
+# OKBOX 设备侧部署公共库（POSIX sh：busybox ash / dash / bash 均可）
 #
 # 被 deploy-apply.sh / deploy-rollback.sh / deploy-uninstall.sh source。
 # 规则（docs/00-BRIEF.md §6、docs/13-CODING.md shell 规范）：
